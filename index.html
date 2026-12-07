@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Resentec — o bar</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎱</text></svg>" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+
+  <!-- Tela inicial -->
+  <div id="intro" class="overlay">
+    <div class="intro-card">
+      <div class="neon-title">RESENTEC</div>
+      <div class="intro-sub">bar · sinuca · truco</div>
+      <p class="intro-text">
+        Entra, puxa uma cadeira. Tem uma mesa de <b>sinuca</b> no canto e a turma
+        do <b>truco</b> (Jailson, João e Thiago) já tá esperando um quarto.
+      </p>
+      <div class="controls-grid">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> andar</div>
+        <div><kbd>Mouse</kbd> olhar</div>
+        <div><kbd>E</kbd> interagir</div>
+        <div><kbd>Shift</kbd> correr</div>
+        <div><kbd>Esc</kbd> sair do jogo / pausar</div>
+      </div>
+      <button id="btn-enter" class="btn big">Entrar no bar</button>
+      <div id="loading-msg" class="hint"></div>
+    </div>
+  </div>
+
+  <!-- HUD da caminhada -->
+  <div id="walk-hud" class="hidden">
+    <div id="crosshair"></div>
+    <div id="prompt" class="hidden"></div>
+    <div id="pause-hint" class="hidden">Clique para continuar</div>
+  </div>
+
+  <!-- Controles de toque (celular) -->
+  <div id="touch-ui" class="hidden">
+    <div id="joy"><div id="joy-knob"></div></div>
+    <button id="touch-act" class="btn">E</button>
+  </div>
+
+  <!-- HUD da sinuca -->
+  <div id="pool-hud" class="hidden">
+    <div class="pool-top">
+      <div class="pool-player" id="pool-p0"><span class="nm">Você</span><span class="grp"></span><div class="balls"></div></div>
+      <div id="pool-msg">Sua vez</div>
+      <div class="pool-player right" id="pool-p1"><span class="nm">Billy</span><span class="grp"></span><div class="balls"></div></div>
+    </div>
+    <div id="power-wrap"><div id="power-bar"></div><span>FORÇA</span></div>
+    <div class="pool-help">Mire com o mouse · segure o clique pra dar força e solte pra tacar · <kbd>A</kbd>/<kbd>D</kbd> ajuste fino · <kbd>C</kbd> câmera · <kbd>Esc</kbd> sair</div>
+    <div class="pool-actions">
+      <button class="btn small" id="pool-rerack">Nova partida</button>
+      <button class="btn small ghost" id="pool-exit">Sair da mesa</button>
+    </div>
+  </div>
+
+  <div id="pool-menu" class="overlay hidden">
+    <div class="panel">
+      <h2>Sinuca</h2>
+      <p>Bola 8: encaçapa o seu grupo (lisas ou listradas) e depois a preta.</p>
+      <div class="row">
+        <button class="btn" data-pool="bot">Jogar contra o Billy</button>
+        <button class="btn ghost" data-pool="treino">Treinar sozinho</button>
+      </div>
+      <button class="btn small ghost" data-pool="sair">Voltar</button>
+    </div>
+  </div>
+
+  <!-- HUD do truco -->
+  <div id="truco-hud" class="hidden">
+    <div id="tr-score">
+      <div class="tr-team"><span id="tr-name0">Nós</span><b id="tr-s0">0</b></div>
+      <div class="tr-mid"><div id="tr-stake">valendo 1</div><div id="tr-tricks"></div></div>
+      <div class="tr-team"><span id="tr-name1">Eles</span><b id="tr-s1">0</b></div>
+    </div>
+    <div id="tr-manilha" class="hidden"></div>
+    <div id="tr-msg"></div>
+    <div id="tr-actions">
+      <label id="tr-hide-wrap" class="toggle hidden"><input type="checkbox" id="tr-hide" /> esconder carta</label>
+      <button class="btn call" id="tr-call">TRUCO</button>
+      <button class="btn ghost small" id="tr-run">Correr</button>
+    </div>
+    <div id="tr-respond" class="hidden">
+      <div id="tr-respond-title">TRUCO!</div>
+      <div class="row">
+        <button class="btn" id="tr-accept">Aceitar</button>
+        <button class="btn call" id="tr-raise">SEIS</button>
+        <button class="btn ghost" id="tr-fold">Correr</button>
+      </div>
+    </div>
+    <div id="tr-peek" class="hidden"><div class="peek-title">Mão de 11 — cartas do parceiro</div><div class="peek-cards"></div><div class="peek-timer"></div></div>
+    <div id="tr-ferro" class="hidden">
+      <div class="peek-title">MÃO DE FERRO (11 x 11)</div>
+      <p>Joga todo mundo às cegas ou normal?</p>
+      <div class="row"><button class="btn" data-ferro="cegas">Às cegas</button><button class="btn ghost" data-ferro="normal">Normal</button></div>
+      <div class="peek-timer"></div>
+    </div>
+    <button class="btn small ghost" id="tr-exit">Levantar da mesa</button>
+    <div id="bubbles"></div>
+  </div>
+
+  <div id="truco-menu" class="overlay hidden">
+    <div class="panel">
+      <h2>Mesa de Truco</h2>
+      <p>Truco Paulista, até 12. Manilha pela vira.</p>
+      <div class="menu-sec">
+        <h3>2 x 2 — escolha seu parceiro</h3>
+        <div class="row" id="tm-partners"></div>
+      </div>
+      <div class="menu-sec">
+        <h3>1 x 1 — escolha o adversário</h3>
+        <div class="row" id="tm-opps"></div>
+      </div>
+      <button class="btn small ghost" id="tm-back">Voltar</button>
+    </div>
+  </div>
+
+  <div id="end-panel" class="overlay hidden">
+    <div class="panel">
+      <h2 id="end-title"></h2>
+      <p id="end-text"></p>
+      <div class="row">
+        <button class="btn" id="end-again">Jogar de novo</button>
+        <button class="btn ghost" id="end-leave">Sair</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
