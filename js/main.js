@@ -35,6 +35,19 @@ const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerH
 camera.position.set(0, 1.65, 8.5);
 
 const bar = buildBar(scene);
+
+// reflexos: um mapa de ambiente tirado do próprio bar (cromados, vidro, verniz)
+{
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.position.set(0, -1.6, -1.5); // tira a "foto" do meio do salão, na altura do olho
+  scene.updateMatrixWorld(true);
+  const env = pm.fromScene(scene, 0.03, 0.1, 40).texture;
+  scene.position.set(0, 0, 0);
+  scene.updateMatrixWorld(true);
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  pm.dispose();
+}
 const $ = (id) => document.getElementById(id);
 
 // ---------------------------------------------------------------- câmera suave pros minigames
@@ -362,8 +375,23 @@ window.addEventListener('resize', () => {
 const clock = new THREE.Clock();
 let t = 0;
 const q0 = new THREE.Quaternion();
+// resolução adaptativa: se o FPS cair, baixa a nitidez um pouco (e sobe de volta quando sobrar)
+const maxRatio = Math.min(window.devicePixelRatio, 2);
+let pxRatio = maxRatio, perfT = 0, perfN = 0;
+function adaptResolution(rawDt) {
+  perfT += rawDt; perfN++;
+  if (perfT < 2) return;
+  const fps = perfN / perfT;
+  perfT = 0; perfN = 0;
+  let next = pxRatio;
+  if (fps < 40 && pxRatio > 0.6) next = Math.max(0.6, pxRatio * 0.85);
+  else if (fps > 57 && pxRatio < maxRatio) next = Math.min(maxRatio, pxRatio * 1.1);
+  if (Math.abs(next - pxRatio) > 0.01) { pxRatio = next; renderer.setPixelRatio(pxRatio); renderer.setSize(window.innerWidth, window.innerHeight); }
+}
 function frame() {
-  const dt = Math.min(0.05, clock.getDelta());
+  const rawDt = clock.getDelta();
+  adaptResolution(rawDt);
+  const dt = Math.min(0.05, rawDt);
   t += dt;
   for (const u of bar.updaters) u(t);
   fx.update(dt, t);
@@ -433,6 +461,7 @@ for (const id in games) {
   };
 }
 frame();
+{ const lm = document.getElementById('loading-msg'); if (lm) lm.textContent = ''; }
 
 // ---------------------------------------------------------------- atalhos pra teste
 // ?go=pool|truco|chess|checkers|domino|pingpong|menu|tv|jukebox|sofa|walk  &drunk=N  &x=..&z=..&yaw=..

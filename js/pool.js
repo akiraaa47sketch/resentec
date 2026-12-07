@@ -38,8 +38,8 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
   // ---------------------------------------------------------------- mesa
   const { L, W, R } = T;
   const rail = 0.13, cushionW = 0.045;
-  const feltMat = new THREE.MeshStandardMaterial({ map: TX.toTexture(TX.felt('#0e6a3c'), [3, 1.5]), roughness: 0.95 });
-  const woodMat = new THREE.MeshStandardMaterial({ map: TX.toTexture(TX.woodGrain('#4a1f0c'), [2, 1]), roughness: 0.35, metalness: 0.05 });
+  const feltMat = TX.pbrMaterial(TX.felt('#0e6a3c', 512, 512), [4, 2], { normal: 1, normalScale: 0.15, roughness: 1 });
+  const woodMat = TX.pbrMaterial(TX.woodGrain('#4a1f0c', 512, 256), [2, 1], { normal: 1.5, normalScale: 0.5, roughness: 0.45 });
   const cushionMat = new THREE.MeshStandardMaterial({ color: '#0b5a32', roughness: 0.9 });
 
   const felt = new THREE.Mesh(new THREE.BoxGeometry(L + 2 * cushionW, 0.04, W + 2 * cushionW), feltMat);
