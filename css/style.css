@@ -120,3 +120,92 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; margin: 0 2px; 
   .pool-help { display: none; }
   #tr-msg { font-size: 16px; }
 }
+
+/* ---------------------------------------------------------------- HUD de cima: dinheiro e estado */
+#hud-top { position: fixed; top: 12px; right: 16px; z-index: 6; pointer-events: none; text-align: right; }
+#money { font: italic 900 30px/1 "Arial Black", "Trebuchet MS", sans-serif; color: #7dff8a; letter-spacing: 1px;
+  text-shadow: 0 2px 0 #0b3d14, 0 0 14px #00ff4c66, 2px 2px 0 #000; }
+#money.up { animation: moneyUp .9s ease-out; }
+#money.down { animation: moneyDown .5s ease-out; }
+@keyframes moneyUp { 0% { transform: scale(1.35); color: #fff; } 100% { transform: scale(1); } }
+@keyframes moneyDown { 0% { color: #ff5a5a; transform: translateX(-6px); } 100% { transform: none; } }
+#status { margin-top: 6px; font-size: 13px; font-weight: 700; color: #ffe2b0; text-shadow: 0 1px 3px #000; }
+#status:empty { display: none; }
+
+/* ---------------------------------------------------------------- porre */
+#ghost { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; opacity: 0;
+  mix-blend-mode: screen; filter: blur(1.5px); }
+#vignette { position: fixed; inset: 0; pointer-events: none; z-index: 2; opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 45%, #2a0030aa 80%, #000e 100%); }
+#blackout { position: fixed; inset: 0; pointer-events: none; z-index: 40; background: #000; opacity: 0; transition: opacity 1.6s ease-in; }
+#blackout.on { opacity: 1; }
+
+#touch-smoke { position: absolute; right: 116px; bottom: 50px; width: 54px; height: 54px; border-radius: 50%; pointer-events: auto; font-size: 18px; }
+
+/* ---------------------------------------------------------------- HUD dos jogos de mesa */
+#game-hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+.gh-top { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: stretch; }
+.gh-title { background: #000b; border: 1px solid #ffcf7a55; border-radius: 12px; padding: 8px 16px; font-weight: 900; color: #ffcf7a; letter-spacing: 1px; white-space: nowrap; }
+.gh-score { background: #000b; border-radius: 12px; padding: 8px 16px; font-weight: 800; color: #fff; white-space: nowrap; }
+.gh-score b { color: #ffe2b0; font-size: 18px; }
+.gh-msg { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); font-size: 20px; font-weight: 900; color: #fff;
+  text-shadow: 0 2px 10px #000, 0 0 2px #000; text-align: center; white-space: nowrap; }
+.gh-help { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); background: #000a; padding: 8px 14px; border-radius: 10px; font-size: 13px; white-space: nowrap; }
+.gh-help:empty { display: none; }
+.gh-actions { position: absolute; bottom: 60px; right: 18px; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
+
+/* ---------------------------------------------------------------- cardápio estilo GTA VI */
+#bar-menu { position: fixed; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: flex-start; padding-left: 5vw;
+  background: linear-gradient(90deg, #12001ecc 0%, #2a0638aa 40%, transparent 75%); }
+#bar-menu.shake .gm-box { animation: shake .35s; }
+@keyframes shake { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+.gm-sun { position: absolute; right: 2vw; top: 6vh; width: 34vw; height: 34vw; border-radius: 50%; pointer-events: none; opacity: .28;
+  background: radial-gradient(circle, #ffd36b 0%, #ff7a3c 25%, #ff2e88 45%, transparent 68%); filter: blur(8px); }
+.gm-box { position: relative; width: min(760px, 92vw); color: #fff; }
+.gm-head { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 4px 8px; }
+.gm-logo { font: italic 900 clamp(30px, 5vw, 52px)/1 "Arial Black", "Trebuchet MS", sans-serif; letter-spacing: -1px; text-transform: uppercase;
+  background: linear-gradient(180deg, #ffe08a 0%, #ff8a3d 45%, #ff2e88 75%, #a12bff 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(3px 3px 0 #000) drop-shadow(0 0 18px #ff2e8866); }
+.gm-logo b { font-weight: 900; }
+.gm-money { font: italic 900 28px/1 "Arial Black", sans-serif; color: #7dff8a; text-shadow: 2px 2px 0 #000, 0 0 12px #00ff4c66; }
+.gm-tabs { display: flex; gap: 4px; margin-bottom: 6px; flex-wrap: wrap; }
+.gm-tab { cursor: pointer; padding: 8px 14px; font: italic 900 14px/1 "Arial Black", sans-serif; letter-spacing: .5px; color: #ffffffaa;
+  background: #000a; transform: skewX(-10deg); border-bottom: 3px solid transparent; }
+.gm-tab.on { color: #fff; background: linear-gradient(90deg, #ff2e88, #ff8a3d); border-bottom-color: #ffe08a; }
+.gm-body { display: grid; grid-template-columns: 1.1fr 1fr; gap: 8px; }
+.gm-list { background: #000c; max-height: 52vh; overflow-y: auto; }
+.gm-row { cursor: pointer; display: flex; justify-content: space-between; padding: 10px 14px; font-weight: 800; font-size: 16px; border-bottom: 1px solid #ffffff10; }
+.gm-row b { color: #7dff8a; }
+.gm-row.poor b { color: #ff6b6b; }
+.gm-row.on { background: #fff; color: #111; }
+.gm-row.on b { color: #0a7a1f; }
+.gm-row.on.poor b { color: #c41d2f; }
+.gm-detail { background: linear-gradient(160deg, #3a0b4ccc, #000c 60%); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; border-left: 4px solid #ff2e88; }
+.gm-dname { font: italic 900 26px/1.05 "Arial Black", sans-serif; text-transform: uppercase; color: #ffe08a; text-shadow: 2px 2px 0 #000; }
+.gm-ddesc { color: #f1dff6; line-height: 1.4; font-size: 15px; }
+.gm-stat { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 12px; letter-spacing: 1px; color: #ffffffcc; }
+.gm-bar { display: flex; gap: 3px; }
+.gm-bar i { width: 16px; height: 10px; background: #ffffff22; transform: skewX(-15deg); }
+.gm-bar i.on { background: #ffcf3d; }
+.gm-bar i.on.hot { background: #ff2e4f; box-shadow: 0 0 8px #ff2e4f; }
+.gm-warn { font: italic 900 15px/1 "Arial Black", sans-serif; color: #ff8a3d; letter-spacing: .5px; }
+.gm-price { margin-top: auto; font: italic 900 34px/1 "Arial Black", sans-serif; color: #7dff8a; text-shadow: 2px 2px 0 #000; }
+.gm-foot { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: #ffffffcc; }
+.gm-foot .btn { margin-left: auto; }
+
+/* ---------------------------------------------------------------- TV e jukebox */
+.small-note { font-size: 13px; opacity: .8; }
+.tv-status { font-weight: 800; color: #ffe2b0 !important; }
+.panel.juke input[type=url] { width: 100%; font: inherit; padding: 10px 12px; margin: 10px 0 12px; border-radius: 10px; border: 1px solid #8a6a52;
+  background: #0d0806; color: #fff; user-select: text; -webkit-user-select: text; }
+.jk-now { font-weight: 800; color: #7fe7ff; text-shadow: 0 0 10px #00b7ff88; }
+.jk-vol { display: flex; gap: 10px; align-items: center; justify-content: center; margin-top: 14px; font-size: 14px; }
+.sc-frame { position: fixed; left: -2000px; top: 0; width: 300px; height: 166px; border: 0; opacity: 0; pointer-events: none; }
+
+@media (max-width: 700px) {
+  .gm-body { grid-template-columns: 1fr; }
+  .gm-list { max-height: 34vh; }
+  #bar-menu { padding-left: 4vw; }
+  .gh-help { display: none; }
+  .gm-foot span { display: none; }
+}

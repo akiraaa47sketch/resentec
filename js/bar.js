@@ -3,9 +3,15 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 import { buildPerson } from './people.js';
 
-export const ROOM = { minX: -8, maxX: 8, minZ: -6, maxZ: 6, h: 3.4 };
-export const POOL_POS = new THREE.Vector3(-3.8, 0, 1.3);
-export const TRUCO_POS = new THREE.Vector3(4.3, 0, 1.3);
+export const ROOM = { minX: -12, maxX: 12, minZ: -6, maxZ: 10, h: 3.6 };
+export const POOL_POS = new THREE.Vector3(-7.4, 0, 0.6);
+export const TRUCO_POS = new THREE.Vector3(6.8, 0, 0.6);
+export const PING_POS = new THREE.Vector3(-7.2, 0, 6.6);
+export const CHESS_POS = new THREE.Vector3(8.6, 0, 6.6);
+export const CHECKERS_POS = new THREE.Vector3(4.9, 0, 6.6);
+export const DOMINO_POS = new THREE.Vector3(-2.4, 0, 6.9);
+export const GAME_TABLE_Y = 0.74;
+export const TV_POS = new THREE.Vector3(ROOM.minX + 0.08, 2.05, POOL_POS.z);
 export const TRUCO_TABLE = { r: 0.78, topY: 0.76, seatR: 1.02 };
 
 function std(opts) { return new THREE.MeshStandardMaterial(opts); }
@@ -23,10 +29,12 @@ export function buildBar(scene) {
   const addBox = (cx, cz, w, d) => colliders.push({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2 });
 
   const W = ROOM.maxX - ROOM.minX, D = ROOM.maxZ - ROOM.minZ, H = ROOM.h;
+  const CZ = (ROOM.minZ + ROOM.maxZ) / 2;
+  const seats = []; // lugares pra sentar: { pos, yaw, label }
 
   // ---------------------------------------------------------------- chão / paredes / teto
-  const floorTex = TX.toTexture(TX.woodPlanks('#5b351f', 512, 512, 8), [W / 3, D / 3]);
-  const floor = mesh(new THREE.PlaneGeometry(W, D), std({ map: floorTex, roughness: 0.75 }), { cast: false });
+  const floorTex = TX.toTexture(TX.woodPlanks('#8a5530', 512, 512, 8), [W / 3, D / 3]);
+  const floor = mesh(new THREE.PlaneGeometry(W, D), std({ map: floorTex, roughness: 0.6 }), { z: CZ, cast: false });
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
 
@@ -36,13 +44,13 @@ export function buildBar(scene) {
   scene.add(chk);
 
   const brickTex = TX.toTexture(TX.bricks(), [W / 2.5, (H - 1.1) / 1.4]);
-  const plasterTex = TX.toTexture(TX.plaster('#24443a'), [4, 2]);
-  const wainTex = TX.toTexture(TX.woodGrain('#3d2213'), [6, 1]);
+  const plasterTex = TX.toTexture(TX.plaster('#3f6b58'), [4, 2]);
+  const wainTex = TX.toTexture(TX.woodGrain('#5a3219'), [6, 1]);
   const wallDefs = [
     { w: W, x: 0, z: ROOM.minZ, ry: 0, tex: brickTex },             // norte (balcão)
     { w: W, x: 0, z: ROOM.maxZ, ry: Math.PI, tex: plasterTex },     // sul (entrada)
-    { w: D, x: ROOM.minX, z: 0, ry: Math.PI / 2, tex: plasterTex }, // oeste (sinuca)
-    { w: D, x: ROOM.maxX, z: 0, ry: -Math.PI / 2, tex: plasterTex } // leste (truco)
+    { w: D, x: ROOM.minX, z: CZ, ry: Math.PI / 2, tex: plasterTex }, // oeste (sinuca)
+    { w: D, x: ROOM.maxX, z: CZ, ry: -Math.PI / 2, tex: plasterTex } // leste (truco)
   ];
   for (const wd of wallDefs) {
     const upper = mesh(new THREE.PlaneGeometry(wd.w, H - 1.1), std({ map: wd.tex, roughness: 0.9 }), { x: wd.x, y: 1.1 + (H - 1.1) / 2, z: wd.z, ry: wd.ry, cast: false });
@@ -55,17 +63,17 @@ export function buildBar(scene) {
     scene.add(rail);
   }
 
-  const ceil = mesh(new THREE.PlaneGeometry(W, D), std({ color: '#1a100b', roughness: 1 }), { y: H, cast: false });
+  const ceil = mesh(new THREE.PlaneGeometry(W, D), std({ color: '#4a3326', roughness: 1 }), { y: H, z: CZ, cast: false });
   ceil.rotation.x = Math.PI / 2;
   scene.add(ceil);
   const beamMat = std({ map: TX.toTexture(TX.woodGrain('#3a2010'), [4, 1]), roughness: 0.8 });
   for (let x = ROOM.minX + 2; x < ROOM.maxX; x += 3) {
-    scene.add(mesh(new THREE.BoxGeometry(0.22, 0.25, D), beamMat, { x, y: H - 0.125, cast: false }));
+    scene.add(mesh(new THREE.BoxGeometry(0.22, 0.25, D), beamMat, { x, y: H - 0.125, z: CZ, cast: false }));
   }
 
   // ---------------------------------------------------------------- iluminação
-  scene.add(new THREE.HemisphereLight(0xffd9b0, 0x2a160c, 0.95));
-  scene.add(new THREE.AmbientLight(0x50321e, 0.9));
+  scene.add(new THREE.HemisphereLight(0xffe6c8, 0x4a2c18, 1.6));
+  scene.add(new THREE.AmbientLight(0x6a4a33, 1.1));
 
   function hangingLamp(x, z, len, color = 0xffd08a) {
     const g = new THREE.Group();
@@ -112,7 +120,6 @@ export function buildBar(scene) {
     scene.add(pl);
   }
   // luz geral de entrada
-  { const y = hangingLamp(0, 2.6, 0.9); const pl = new THREE.PointLight(0xffc890, 4, 7, 1.5); pl.position.set(0, y - 0.05, 2.6); scene.add(pl); }
 
   // ---------------------------------------------------------------- balcão
   const counterX = -2.4, counterZ = -4.3, counterW = 7.2;
@@ -210,8 +217,8 @@ export function buildBar(scene) {
     return m;
   }
   const mainNeon = neonSign('RESENTEC', '#ff2e88', 3.6, 0.9, new THREE.Vector3(-2.6, 2.95, ROOM.minZ + 0.04), 0, 0xff2e88);
-  neonSign('SINUCA', '#00d0ff', 2.2, 0.55, new THREE.Vector3(ROOM.minX + 0.04, 2.6, 1.3), Math.PI / 2, 0x00b7ff);
-  neonSign('TRUCO', '#ffcc00', 2.0, 0.5, new THREE.Vector3(ROOM.maxX - 0.04, 2.6, 1.3), -Math.PI / 2, 0xffaa00);
+  neonSign('SINUCA', '#00d0ff', 2.2, 0.55, new THREE.Vector3(ROOM.minX + 0.04, 2.7, -3.0), Math.PI / 2, 0x00b7ff);
+  neonSign('TRUCO', '#ffcc00', 2.0, 0.5, new THREE.Vector3(ROOM.maxX - 0.04, 2.7, 0.6), -Math.PI / 2, 0xffaa00);
   neonSign('aberto', '#7dff6b', 1.0, 0.25, new THREE.Vector3(2.6, 2.2, ROOM.maxZ - 0.04), Math.PI, null);
   updaters.push((t) => {
     const f = (Math.sin(t * 23) > 0.97 || (t % 7 > 6.7 && t % 7 < 6.85)) ? 0.4 : 1;
@@ -221,7 +228,7 @@ export function buildBar(scene) {
   // ---------------------------------------------------------------- pôsteres
   const posters = [
     ['TRUCO\nTODA\nQUINTA', 'mesa do fundo\nmanilha pela vira', '#9b1b30', '#ffe3a3', new THREE.Vector3(ROOM.maxX - 0.03, 1.9, -1.6), -Math.PI / 2],
-    ['TORNEIO\nDE\nSINUCA', 'sábado 20h\ninscrição no balcão', '#14325c', '#ffd27a', new THREE.Vector3(ROOM.minX + 0.03, 1.9, -2.2), Math.PI / 2],
+    ['TORNEIO\nDE\nSINUCA', 'sábado 20h\ninscrição no balcão', '#14325c', '#ffd27a', new THREE.Vector3(ROOM.minX + 0.03, 1.9, 3.6), Math.PI / 2],
     ['CHOPP\nEM\nDOBRO', 'happy hour\n18h às 20h', '#c76b00', '#fff3d6', new THREE.Vector3(-5.3, 1.9, ROOM.maxZ - 0.03), Math.PI],
     ['SAMBA\nNA\nLAJE', 'domingo\ntraga seu pandeiro', '#2a5d34', '#ffe9b0', new THREE.Vector3(5.8, 1.9, ROOM.maxZ - 0.03), Math.PI]
   ];
@@ -356,24 +363,150 @@ export function buildBar(scene) {
 
   // Billy, o rival da sinuca, encostado na parede
   const billy = buildPerson({ seated: false, shirt: '#222', pants: '#3b4b6b', skin: '#e0b090', hair: '#c9a25a', hairStyle: 'short', name: 'Billy' });
-  billy.group.position.set(ROOM.minX + 0.7, 0, 4.2);
+  billy.group.position.set(ROOM.minX + 0.7, 0, 3.0);
   billy.group.rotation.y = Math.PI * 0.75;
   scene.add(billy.group);
   updaters.push(billy.update);
-  addBox(ROOM.minX + 0.7, 4.2, 0.6, 0.6);
+  addBox(ROOM.minX + 0.7, 3.0, 0.6, 0.6);
   // taco encostado na parede
   {
-    const cue = mesh(new THREE.CylinderGeometry(0.008, 0.016, 1.45, 8), std({ color: '#d8b483', roughness: 0.5 }), { x: ROOM.minX + 0.12, y: 0.74, z: 3.5 });
+    const cue = mesh(new THREE.CylinderGeometry(0.008, 0.016, 1.45, 8), std({ color: '#d8b483', roughness: 0.5 }), { x: ROOM.minX + 0.12, y: 0.74, z: 2.4 });
     cue.rotation.z = 0.08;
     scene.add(cue);
-    const rack = mesh(new THREE.BoxGeometry(0.06, 0.9, 1.0), chairMat, { x: ROOM.minX + 0.04, y: 1.6, z: -0.4, cast: false });
+    const rack = mesh(new THREE.BoxGeometry(0.06, 0.9, 1.0), chairMat, { x: ROOM.minX + 0.04, y: 1.6, z: -1.6, cast: false });
     scene.add(rack);
     for (let i = 0; i < 5; i++) {
-      const c = mesh(new THREE.CylinderGeometry(0.008, 0.016, 1.45, 8), std({ color: ['#d8b483', '#8b5a2b', '#3b2a1a'][i % 3], roughness: 0.5 }), { x: ROOM.minX + 0.1, y: 0.75, z: -0.8 + i * 0.2, cast: false });
+      const c = mesh(new THREE.CylinderGeometry(0.008, 0.016, 1.45, 8), std({ color: ['#d8b483', '#8b5a2b', '#3b2a1a'][i % 3], roughness: 0.5 }), { x: ROOM.minX + 0.1, y: 0.75, z: -2.0 + i * 0.2, cast: false });
       c.rotation.x = 0.05;
       scene.add(c);
     }
   }
 
-  return { colliders, interactables, updaters, crew, seatCrew, chairPos, trucoTable, bartender, billy };
+  // ---------------------------------------------------------------- mais luz: plafons no teto
+  for (const x of [-8, 0, 8]) for (const z of [-1, 5.2]) {
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 28), std({ color: '#2a1d14', roughness: 0.6 }), { y: H - 0.03, cast: false }));
+    g.add(mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.01, 28), new THREE.MeshBasicMaterial({ color: 0xfff2dc, toneMapped: false }), { y: H - 0.065, cast: false }));
+    g.position.set(x, 0, z);
+    scene.add(g);
+    const pl = new THREE.PointLight(0xffe4c4, 14, 13, 1.2);
+    pl.position.set(x, H - 0.25, z);
+    scene.add(pl);
+  }
+
+  // ---------------------------------------------------------------- cadeiras / lugares pra sentar
+  const seatWood = std({ map: TX.toTexture(TX.woodGrain('#6b3d1f'), [1, 1]), roughness: 0.6 });
+  // f = direção pra onde a pessoa sentada olha
+  function chairAt(x, z, f, label = 'E — sentar', register = true) {
+    const ch = new THREE.Group();
+    ch.add(mesh(new THREE.BoxGeometry(0.44, 0.05, 0.42), seatWood, { y: 0.45 }));
+    for (const [lx, lz] of [[-0.19, -0.18], [0.19, -0.18], [-0.19, 0.18], [0.19, 0.18]]) ch.add(mesh(new THREE.BoxGeometry(0.04, 0.45, 0.04), seatWood, { x: lx, y: 0.225, z: lz }));
+    ch.add(mesh(new THREE.BoxGeometry(0.44, 0.45, 0.04), seatWood, { y: 0.7, z: 0.2 }));
+    ch.position.set(x, 0, z);
+    ch.rotation.y = Math.atan2(-f.x, -f.z);
+    scene.add(ch);
+    addBox(x, z, 0.46, 0.46);
+    const seat = { pos: new THREE.Vector3(x, 0, z), yaw: Math.atan2(-f.x, -f.z), eye: 1.15 };
+    if (register) { seats.push(seat); interactables.push({ id: 'seat', seat, pos: seat.pos.clone().setY(0.5), radius: 1.1, label }); }
+    return seat;
+  }
+  function roundTable(x, z, n, r = 0.45) {
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.CylinderGeometry(r, r, 0.04, 32), woodTop, { y: 0.74 }));
+    g.add(mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.72, 10), chrome, { y: 0.36 }));
+    g.add(mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.03, 20), chrome, { y: 0.015 }));
+    // petiscos e copo em cima
+    const prato = mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.02, 20), std({ color: '#f2efe6' }), { y: 0.77, x: 0.08 });
+    g.add(prato);
+    for (let i = 0; i < 6; i++) g.add(mesh(new THREE.SphereGeometry(0.018, 8, 6), std({ color: '#c8862a', roughness: 0.6 }), { x: 0.08 + (Math.random() - 0.5) * 0.1, y: 0.79, z: (Math.random() - 0.5) * 0.1 }));
+    g.position.set(x, 0, z);
+    scene.add(g);
+    addBox(x, z, r * 1.6, r * 1.6);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.PI / 4;
+      const d = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
+      chairAt(x + d.x * (r + 0.32), z + d.z * (r + 0.32), d.clone().negate());
+    }
+  }
+  roundTable(-3.4, 1.9, 4);
+  roundTable(2.6, 2.2, 3);
+  roundTable(-0.4, 4.2, 4);
+  // banquetas do balcão também servem
+  for (let i = 0; i < 6; i++) {
+    const x = counterX - counterW / 2 + 0.7 + i * 1.15;
+    const seat = { pos: new THREE.Vector3(x, 0, counterZ + 0.85), yaw: 0, eye: 1.45 };
+    seats.push(seat);
+    interactables.push({ id: 'seat', seat, pos: seat.pos.clone().setY(0.8), radius: 0.8, label: 'E — sentar no balcão' });
+  }
+
+  // ---------------------------------------------------------------- TV perto da sinuca + sofá
+  const tv = {};
+  {
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.BoxGeometry(2.5, 1.45, 0.08), std({ color: '#0c0c0e', roughness: 0.3, metalness: 0.4 }), { cast: false }));
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(2.36, 1.33), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
+    scr.position.z = 0.045;
+    g.add(scr);
+    const led = mesh(new THREE.SphereGeometry(0.012, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2020 }), { x: 1.1, y: -0.68, z: 0.05, cast: false });
+    g.add(led);
+    g.position.copy(TV_POS);
+    g.rotation.y = Math.PI / 2;
+    scene.add(g);
+    // rack embaixo
+    scene.add(mesh(new THREE.BoxGeometry(0.45, 0.5, 1.8), std({ color: '#2a1a10', roughness: 0.5 }), { x: ROOM.minX + 0.25, y: 0.25, z: TV_POS.z }));
+    addBox(ROOM.minX + 0.25, TV_POS.z, 0.5, 1.8);
+    tv.screen = scr; tv.led = led; tv.group = g;
+    interactables.push({ id: 'tv', pos: TV_POS.clone().setY(1.2), radius: 4.0, label: 'E — TV (transmitir minha tela)' });
+    // sofá de frente pra TV
+    const sofaMat = std({ color: '#6b1f2a', roughness: 0.85 });
+    const sx = ROOM.minX + 2.15, sz = TV_POS.z;
+    const sofa = new THREE.Group();
+    sofa.add(mesh(new THREE.BoxGeometry(0.85, 0.42, 1.9), sofaMat, { y: 0.21 }));
+    sofa.add(mesh(new THREE.BoxGeometry(0.22, 0.85, 1.9), sofaMat, { x: 0.32, y: 0.43 }));
+    for (const z of [-0.95, 0.95]) sofa.add(mesh(new THREE.BoxGeometry(0.85, 0.6, 0.18), sofaMat, { y: 0.3, z }));
+    for (const z of [-0.45, 0.45]) sofa.add(mesh(new THREE.BoxGeometry(0.62, 0.12, 0.86), std({ color: '#7d2633', roughness: 0.9 }), { x: -0.08, y: 0.47, z }));
+    sofa.position.set(sx, 0, sz);
+    scene.add(sofa);
+    addBox(sx, sz, 0.9, 2.1);
+    for (const z of [-0.45, 0.45]) {
+      const seat = { pos: new THREE.Vector3(sx - 0.05, 0, sz + z), yaw: Math.PI / 2, eye: 1.12, pitch: 0.12 };
+      seats.push(seat);
+      interactables.push({ id: 'seat', seat, pos: seat.pos.clone().setY(0.5), radius: 1.2, label: 'E — sentar no sofá' });
+    }
+  }
+
+  // ---------------------------------------------------------------- mesas de jogos (xadrez, damas, dominó)
+  const gameNpcs = {};
+  function gameTable(center, size, id, label, npcOpts) {
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.BoxGeometry(size, 0.04, size), woodTop, { y: GAME_TABLE_Y - 0.02 }));
+    for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(mesh(new THREE.BoxGeometry(0.05, GAME_TABLE_Y - 0.04, 0.05), woodFront, { x: lx * (size / 2 - 0.06), y: (GAME_TABLE_Y - 0.04) / 2, z: lz * (size / 2 - 0.06) }));
+    g.position.set(center.x, 0, center.z);
+    scene.add(g);
+    addBox(center.x, center.z, size + 0.05, size + 0.05);
+    chairAt(center.x, center.z + size / 2 + 0.3, new THREE.Vector3(0, 0, -1), '', false);
+    chairAt(center.x, center.z - size / 2 - 0.3, new THREE.Vector3(0, 0, 1), '', false);
+    const npc = buildPerson({ ...npcOpts, seated: true });
+    npc.group.position.set(center.x, 0, center.z - size / 2 - 0.32);
+    npc.group.rotation.y = 0;
+    scene.add(npc.group);
+    updaters.push(npc.update);
+    gameNpcs[id] = npc;
+    interactables.push({ id, pos: center.clone().setY(0.8), radius: size / 2 + 1.0, label });
+  }
+  gameTable(CHESS_POS, 0.75, 'chess', 'E — jogar xadrez com o Seu Abílio', { name: 'Seu Abílio', shirt: '#5d4a3a', pants: '#2b2622', skin: '#c99a76', hair: '#e8e8e8', hairStyle: 'short', beard: true });
+  gameTable(CHECKERS_POS, 0.75, 'checkers', 'E — jogar damas com a Dona Cida', { name: 'Dona Cida', shirt: '#7a3b8f', pants: '#2b2236', skin: '#b07a55', hair: '#9a9a9a', hairStyle: 'long' });
+  gameTable(DOMINO_POS, 1.05, 'domino', 'E — jogar dominó com o Tonhão', { name: 'Tonhão', shirt: '#c43c2c', pants: '#22324a', skin: '#7b4a2e', hair: '#111', hairStyle: 'bald', beard: true });
+
+  // ping pong: o Juninho fica em pé na outra ponta
+  const juninho = buildPerson({ seated: false, name: 'Juninho', shirt: '#1f9d8b', pants: '#222', skin: '#d9a47c', hair: '#2a1a10', hairStyle: 'cap', hat: '#f2c200' });
+  juninho.group.position.set(PING_POS.x - 2.0, 0, PING_POS.z);
+  juninho.group.rotation.y = Math.PI / 2;
+  scene.add(juninho.group);
+  updaters.push(juninho.update);
+  gameNpcs.pingpong = juninho;
+  addBox(PING_POS.x, PING_POS.z, 2.85, 1.6);
+  interactables.push({ id: 'pingpong', pos: PING_POS.clone().setY(0.8), radius: 2.3, label: 'E — jogar ping pong com o Juninho', box: { hx: 1.4, hz: 0.78 } });
+
+  return { colliders, interactables, updaters, crew, seatCrew, chairPos, trucoTable, bartender, billy, seats, tv, gameNpcs };
 }

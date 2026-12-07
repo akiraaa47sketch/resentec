@@ -15,7 +15,7 @@ const PERSONAS = {
   thiago: { name: 'Thiago', desc: 'O racional. Só pede com motivo, mas às vezes blefa.' }
 };
 
-export function createTruco({ scene, camera, dom, rig, bar, onExit, toast }) {
+export function createTruco({ scene, camera, dom, rig, bar, onExit, toast, wallet }) {
   const C = bar.trucoTable.position.clone();
   const TOP = 0.76;
   const chairs = bar.chairPos; // [{ pos, angle, dir }] 0 = você
@@ -305,6 +305,7 @@ export function createTruco({ scene, camera, dom, rig, bar, onExit, toast }) {
     chatTeam(youWin ? 1 : 0, 'lose_game'); chatTeam(youWin ? 0 : 1, 'win_game');
     for (const p of room.players) if (p.isBot) chat(p.seat, p.team === (youWin ? 0 : 1) ? 'win_game' : 'lose_game');
     msg(youWin ? 'VITÓRIA!' : 'Derrota…');
+    if (youWin && wallet) wallet.add(50, 'vitória no truco');
     SND.play(youWin ? 'ok' : 'err');
     await sleep(1800);
     const panel = $('end-panel');

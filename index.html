@@ -12,22 +12,34 @@
 </head>
 <body>
   <div id="app"></div>
+  <canvas id="ghost"></canvas>
+  <div id="vignette"></div>
+  <div id="blackout"></div>
+
+  <!-- dinheiro + estado (porre / cigarros) -->
+  <div id="hud-top" class="hidden">
+    <div id="money">R$ 0</div>
+    <div id="status"></div>
+  </div>
 
   <!-- Tela inicial -->
   <div id="intro" class="overlay">
     <div class="intro-card">
       <div class="neon-title">RESENTEC</div>
-      <div class="intro-sub">bar · sinuca · truco</div>
+      <div class="intro-sub">bar · sinuca · truco · xadrez · damas · dominó · ping pong</div>
       <p class="intro-text">
-        Entra, puxa uma cadeira. Tem uma mesa de <b>sinuca</b> no canto e a turma
-        do <b>truco</b> (Jailson, João e Thiago) já tá esperando um quarto.
+        Entra, puxa uma cadeira. Tem <b>sinuca</b> com o Billy, a turma do <b>truco</b>
+        esperando um quarto, xadrez com o Seu Abílio, damas com a Dona Cida, dominó com o
+        Tonhão e ping pong com o Juninho. No balcão o Seu Zé vende bebida e cigarro,
+        a <b>jukebox</b> toca link do SoundCloud e a <b>TV</b> passa a tela do seu PC.
       </p>
       <div class="controls-grid">
         <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> andar</div>
         <div><kbd>Mouse</kbd> olhar</div>
         <div><kbd>E</kbd> interagir</div>
         <div><kbd>Shift</kbd> correr</div>
-        <div><kbd>Esc</kbd> sair do jogo / pausar</div>
+        <div><kbd>F</kbd> dar uma tragada</div>
+        <div><kbd>Esc</kbd> sair / levantar / pausar</div>
       </div>
       <button id="btn-enter" class="btn big">Entrar no bar</button>
       <div id="loading-msg" class="hint"></div>
@@ -45,6 +57,7 @@
   <div id="touch-ui" class="hidden">
     <div id="joy"><div id="joy-knob"></div></div>
     <button id="touch-act" class="btn">E</button>
+    <button id="touch-smoke" class="btn ghost">F</button>
   </div>
 
   <!-- HUD da sinuca -->
@@ -131,6 +144,72 @@
         <button class="btn" id="end-again">Jogar de novo</button>
         <button class="btn ghost" id="end-leave">Sair</button>
       </div>
+    </div>
+  </div>
+
+  <!-- HUD genérico dos jogos de mesa -->
+  <div id="game-hud" class="hidden">
+    <div class="gh-top"><div class="gh-title"></div><div class="gh-score hidden"></div></div>
+    <div class="gh-msg"></div>
+    <div class="gh-help"></div>
+    <div class="gh-actions">
+      <button class="btn small gh-new">Nova partida</button>
+      <button class="btn small ghost gh-exit">Levantar</button>
+    </div>
+  </div>
+
+  <!-- Cardápio do Seu Zé (estilo GTA VI) -->
+  <div id="bar-menu" class="hidden">
+    <div class="gm-sun"></div>
+    <div class="gm-box">
+      <div class="gm-head">
+        <div class="gm-logo">Bar do <b>Seu Zé</b></div>
+        <div class="gm-money">R$ 0</div>
+      </div>
+      <div class="gm-tabs"></div>
+      <div class="gm-body">
+        <div class="gm-list"></div>
+        <div class="gm-detail"></div>
+      </div>
+      <div class="gm-foot">
+        <span><kbd>W</kbd><kbd>S</kbd> escolher</span>
+        <span><kbd>A</kbd><kbd>D</kbd> categoria</span>
+        <span><kbd>Enter</kbd> comprar</span>
+        <span><kbd>Esc</kbd> voltar</span>
+        <button class="btn small ghost gm-close">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TV -->
+  <div id="tv-panel" class="overlay hidden">
+    <div class="panel">
+      <h2>📺 Resentec TV</h2>
+      <p class="tv-status"></p>
+      <p class="small-note">Escolha uma janela, aba ou a tela inteira do seu computador pra passar na TV do bar.</p>
+      <div class="row">
+        <button class="btn" data-tv="start">Transmitir minha tela</button>
+        <button class="btn call" data-tv="stop">Parar transmissão</button>
+        <button class="btn ghost" data-tv="sofa">Assistir no sofá</button>
+      </div>
+      <button class="btn small ghost" data-tv="close">Fechar</button>
+    </div>
+  </div>
+
+  <!-- Jukebox -->
+  <div id="juke-panel" class="overlay hidden">
+    <div class="panel juke">
+      <h2>🎵 Jukebox</h2>
+      <div class="jk-now">Parada</div>
+      <input type="url" placeholder="Cole o link do SoundCloud (música ou playlist)" spellcheck="false" />
+      <div class="row">
+        <button class="btn" data-jk="sc">Tocar link</button>
+        <button class="btn ghost" data-jk="casa">Música da casa</button>
+        <button class="btn ghost" data-jk="stop">Parar</button>
+      </div>
+      <label class="jk-vol">Volume <input type="range" min="0" max="100" value="70" /></label>
+      <p class="small-note">O som baixa quando você se afasta da jukebox.</p>
+      <button class="btn small ghost" data-jk="close">Fechar</button>
     </div>
   </div>
 

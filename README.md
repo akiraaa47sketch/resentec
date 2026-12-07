@@ -1,17 +1,38 @@
 # RESENTEC — o bar
 
-Um bar 3D em primeira pessoa (three.js, sem build) com dois jogos dentro:
+Um bar 3D em primeira pessoa (three.js, sem build), bem iluminado, com mesas pra sentar,
+balcão com cardápio, TV, jukebox e um monte de jogo:
 
-- **Sinuca 3D** — bola 8 contra o **Billy** (bot que simula as tacadas antes de jogar) ou treino livre.
-  Física própria (colisões, tabelas, caçapas), mira com linha-guia e bola fantasma, barra de força.
-- **Mesa de truco** — Truco Paulista contra a turma do trutec: **Jailson** (na moral), **João** (doidão)
-  e **Thiago** (racional). 2 x 2 (você escolhe o parceiro) ou 1 x 1.
-  As regras e a cabeça dos bots foram portadas do trutec: manilha pela vira (vira 2/3 → manilha 4),
-  força dos naipes ♦ < ♠ < ♥ < ♣, melou, truco/seis/nove/doze, aumentar/correr, carta escondida
-  depois da 1ª vaza, escolha do vira por quem dá as cartas, mão de 11 (parceiro mostra as cartas)
-  e mão de ferro (às cegas ou normal). Partida até 12.
+- **Sinuca 3D**: bola 8 contra o **Billy** (bot que simula as tacadas antes de jogar) ou treino livre.
+- **Mesa de truco**: Truco Paulista contra a turma do trutec, **Jailson**, **João** e **Thiago**,
+  em 2 x 2 ou 1 x 1. As regras e os bots foram portados do trutec: manilha pela vira, melou,
+  truco/seis/nove/doze, carta escondida, mão de 11 e mão de ferro.
+- **Xadrez** com o **Seu Abílio**: regras completas (roque, en passant, promoção), IA alfa-beta.
+- **Damas** com a **Dona Cida**: regra brasileira, com captura obrigatória pela maioria e dama que voa.
+- **Dominó** com o **Tonhão**: duplo-seis 1 x 1 com compra, partida até 50 pontos.
+- **Ping pong** com o **Juninho**: a raquete segue o mouse. Empurre o mouse pra frente na hora
+  da batida pra bater forte.
 
-Ainda tem a jukebox (música gerada na hora) e o Seu Zé no balcão servindo uma gelada.
+Vencer rende dinheiro (fica salvo no navegador) pra gastar no balcão.
+
+### O balcão do Seu Zé
+Interagir no balcão abre um cardápio no estilo GTA VI. Ele tem cervejas, drinks, doses,
+bebidas sem álcool e uma tabacaria, e cada bebida tem um **teor**:
+- Quanto mais forte, mais o personagem fica chapado: a câmera balança, a visão fica dupla
+  e borrada e as cores mudam.
+- Absinto e o Mata-Leão do Seu Zé derrubam: você apaga e acorda no sofá.
+- Café e água cortam o porre, e ele também passa sozinho com o tempo.
+
+Cigarro, maço, palheiro e charuto: aperte **F** pra dar uma tragada.
+
+### TV
+A TV fica ao lado da sinuca. Interagindo com ela, **Transmitir minha tela** pede pro navegador
+compartilhar uma janela, aba ou a tela inteira, e a imagem passa ao vivo na TV do bar.
+Dá pra assistir sentado no sofá. Funciona no Chrome, no Edge e no Firefox de computador.
+
+### Jukebox
+Cole um link do SoundCloud (música ou playlist) e toque pelo player oficial do SoundCloud.
+O volume baixa conforme você se afasta. Também tem a "música da casa" (bossa gerada na hora).
 
 ## Controles
 
@@ -19,16 +40,11 @@ Ainda tem a jukebox (música gerada na hora) e o Seu Zé no balcão servindo uma
 |---|---|
 | `W A S D` / setas | andar (`Shift` corre) |
 | mouse | olhar (clique na tela pra travar o mouse) |
-| `E` | interagir (sinuca, truco, jukebox, balcão) |
-| `Esc` | sair do minigame |
+| `E` | interagir: jogos, cadeiras, sofá, balcão, TV, jukebox. Sentado, `E` levanta |
+| `F` | dar uma tragada (se tiver comprado cigarro) |
+| `Esc` | sair do jogo / levantar |
 
-**Sinuca:** mira com o mouse, segura o clique pra carregar a força e solta pra tacar.
-`A`/`D` ajuste fino, `C` troca a câmera (de cima / atrás da bola), clique direito cancela.
-
-**Truco:** clica na carta pra jogar. Depois da 1ª vaza dá pra marcar "esconder carta"
-(ou clique direito na carta). Botão TRUCO/SEIS/NOVE/DOZE e Correr no canto.
-
-No celular aparece um joystick e o botão **E**.
+No celular aparecem o joystick e os botões **E** e **F**.
 
 ## Rodando
 
@@ -38,26 +54,31 @@ No celular aparece um joystick e o botão **E**.
 npx serve .          # ou: python3 -m http.server
 ```
 
-e abrir `http://localhost:3000` (ou a porta que aparecer). Atalhos pra testar direto:
-`?go=pool` e `?go=truco`.
+Depois é só abrir `http://localhost:3000` (ou a porta que aparecer).
+A transmissão de tela precisa de `localhost` ou `https`.
+
+Atalhos pra testar direto: `?go=pool`, `truco`, `chess`, `checkers`, `domino`, `pingpong`,
+`menu`, `tv`, `jukebox` ou `sofa`. Dá pra somar `&drunk=8` pra chegar chapado.
 
 ## Estrutura
 
 ```
 index.html, css/style.css
-js/main.js            caminhada, câmera, interações
-js/bar.js             o cenário (balcão, neon, jukebox, mesas, a turma)
-js/people.js          bonecos low-poly
-js/textures.js        texturas procedurais (canvas)
-js/audio.js           sons (samples + sintetizados) e a jukebox
-js/pool.js            sinuca 3D (mesa, taco, mira, turnos)
-js/pool-physics.js    física 2D da mesa
-js/pool-rules.js      regras do bola 8 + bot do Billy
-js/truco/engine.js    regras do Truco Paulista (portadas do trutec)
-js/truco/bot.js       bot Monte Carlo (portado do trutec)
-js/truco/chat.js      falas dos bots (do trutec)
-js/truco/cards.js     cartas desenhadas em canvas
-js/truco/game.js      a mesa de truco 3D
-vendor/               three.js r170 (MIT)
-assets/               vozes do truco e sons de carta (vindos do trutec; cartas: Kenney, CC0)
+js/main.js              caminhada, sentar, interações, loop
+js/bar.js               o cenário (balcão, luzes, mesas, TV, sofá, jukebox, NPCs)
+js/barmenu.js           cardápio estilo GTA VI
+js/fx.js                porre (câmera, visão dupla, apagão) e cigarro na mão
+js/tv.js                TV com transmissão de tela (getDisplayMedia)
+js/jukebox.js           jukebox com SoundCloud
+js/wallet.js            dinheiro do jogador
+js/people.js, textures.js, audio.js
+js/pool*.js             sinuca
+js/truco/               truco (regras e bots portados do trutec)
+js/games/common.js      tabuleiro, HUD e animações compartilhadas
+js/games/chess*.js      xadrez (motor + mesa 3D)
+js/games/checkers*.js   damas
+js/games/domino*.js     dominó
+js/games/pingpong.js    ping pong
+vendor/                 three.js r170 (MIT)
+assets/                 vozes do truco e sons de carta (do trutec; cartas: Kenney, CC0)
 ```

@@ -1,8 +1,18 @@
-// RESENTEC — o bar. Caminhada em primeira pessoa + minigames (sinuca e truco).
+// RESENTEC — o bar. Caminhada em primeira pessoa, mesas pra sentar, balcão com
+// cardápio, TV, jukebox e os minigames (sinuca, truco, xadrez, damas, dominó, ping pong).
 import * as THREE from 'three';
-import { buildBar, ROOM, POOL_POS } from './bar.js';
+import { buildBar, ROOM, POOL_POS, TRUCO_POS, PING_POS, CHESS_POS, CHECKERS_POS, DOMINO_POS, GAME_TABLE_Y } from './bar.js';
 import { createPool } from './pool.js';
 import { createTruco } from './truco/game.js';
+import { createChess } from './games/chess.js';
+import { createCheckers } from './games/checkers.js';
+import { createDomino } from './games/domino.js';
+import { createPingPong } from './games/pingpong.js';
+import { createBarMenu, CATALOG } from './barmenu.js';
+import { createFx } from './fx.js';
+import { createTV } from './tv.js';
+import { createJukebox } from './jukebox.js';
+import { wallet } from './wallet.js';
 import * as SND from './audio.js';
 
 const app = document.getElementById('app');
@@ -11,20 +21,21 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.3;
+renderer.toneMappingExposure = 1.35;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 app.appendChild(renderer.domElement);
 const dom = renderer.domElement;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#0b0706');
-scene.fog = new THREE.Fog('#120a06', 10, 26);
+scene.background = new THREE.Color('#140c08');
+scene.fog = new THREE.Fog('#1a100a', 14, 34);
 
 const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.03, 60);
-camera.position.set(0, 1.65, 4.8);
+camera.position.set(0, 1.65, 8.5);
 
 const bar = buildBar(scene);
+const $ = (id) => document.getElementById(id);
 
 // ---------------------------------------------------------------- câmera suave pros minigames
 const rig = {
@@ -45,7 +56,7 @@ const rig = {
 };
 
 // ---------------------------------------------------------------- toast
-const toastEl = document.getElementById('toast');
+const toastEl = $('toast');
 let toastTimer = null;
 function toast(t, ms = 2600) {
   toastEl.textContent = t;
@@ -54,21 +65,36 @@ function toast(t, ms = 2600) {
   toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
 }
 
+// ---------------------------------------------------------------- carteira
+const moneyEl = $('money');
+let moneyShown = false;
+wallet.onChange((m, delta, why) => {
+  moneyEl.textContent = `R$ ${m}`;
+  if (delta && moneyShown) {
+    moneyEl.classList.remove('up', 'down'); void moneyEl.offsetWidth;
+    moneyEl.classList.add(delta > 0 ? 'up' : 'down');
+  }
+  if (delta > 0) toast(`+ R$ ${delta}${why ? ' — ' + why : ''} 💸`, 3200);
+  moneyShown = true;
+});
+
 // ---------------------------------------------------------------- jogador
-const player = { pos: new THREE.Vector3(0, 0, 4.8), yaw: 0, pitch: -0.05, bob: 0 };
+const player = { pos: new THREE.Vector3(0, 0, 8.5), yaw: 0, pitch: -0.05, bob: 0 };
 const EYE = 1.62, RADIUS = 0.28;
 const keys = {};
-let state = 'intro'; // 'intro' | 'walk' | 'pool' | 'truco' | 'leaving'
+// 'intro' | 'walk' | 'seated' | 'menu' | 'panel' | 'leaving' | id de minigame
+let state = 'intro';
 let leaveT = 0;
 const leaveFrom = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
 const isTouch = matchMedia('(pointer: coarse)').matches;
+let seated = null;          // { seat, standPos, standYaw }
+let afterOverlay = 'walk';  // pra onde volta quando fecha menu/painel
 
 function walkCamera() {
-  camera.position.set(player.pos.x, EYE + Math.sin(player.bob) * 0.025, player.pos.z);
-  camera.rotation.set(0, 0, 0, 'YXZ');
+  const eye = seated ? seated.seat.eye : EYE + Math.sin(player.bob) * 0.025;
+  camera.position.set(player.pos.x, eye, player.pos.z);
   camera.rotation.order = 'YXZ';
-  camera.rotation.y = player.yaw;
-  camera.rotation.x = player.pitch;
+  camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
 }
 
 function collide(p) {
@@ -81,7 +107,7 @@ function collide(p) {
     const d2 = dx * dx + dz * dz;
     if (d2 < RADIUS * RADIUS) {
       if (d2 > 1e-8) { const d = Math.sqrt(d2); p.x = cx + dx / d * RADIUS; p.z = cz + dz / d * RADIUS; }
-      else { // dentro da caixa: empurra pro lado mais perto
+      else {
         const opts = [[b.minX - RADIUS - p.x, 0], [b.maxX + RADIUS - p.x, 0], [0, b.minZ - RADIUS - p.z], [0, b.maxZ + RADIUS - p.z]];
         opts.sort((a, c) => Math.abs(a[0] + a[1]) - Math.abs(c[0] + c[1]));
         p.x += opts[0][0]; p.z += opts[0][1];
@@ -90,20 +116,25 @@ function collide(p) {
   }
 }
 
-// colisão extra: a mesa de sinuca (caixa)
 bar.colliders.push({ minX: POOL_POS.x - 1.35, maxX: POOL_POS.x + 1.35, minZ: POOL_POS.z - 0.78, maxZ: POOL_POS.z + 0.78 });
 
 // ---------------------------------------------------------------- interações
-const promptEl = document.getElementById('prompt');
+const promptEl = $('prompt');
 let focus = null;
-bar.interactables.push({ id: 'pool', pos: POOL_POS.clone().setY(0.8), radius: 2.3, label: 'E — jogar sinuca', box: { hx: 1.35, hz: 0.78 } });
+bar.interactables.push({ id: 'pool', pos: POOL_POS.clone().setY(0.8), radius: 2.3, label: 'E — jogar sinuca com o Billy', box: { hx: 1.35, hz: 0.78 } });
+const jukeboxIt = bar.interactables.find(i => i.id === 'jukebox');
+if (jukeboxIt) jukeboxIt.label = 'E — jukebox (colocar música)';
+const barIt = bar.interactables.find(i => i.id === 'bar');
+if (barIt) barIt.label = 'E — cardápio do Seu Zé (bebidas e cigarro)';
+const SEATED_OK = new Set(['bar', 'tv', 'jukebox']); // dá pra usar sentado
 
 function findFocus() {
   const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
   let best = null, bestScore = Infinity;
   for (const it of bar.interactables) {
+    if (seated && !SEATED_OK.has(it.id)) continue;
     let tx = it.pos.x, tz = it.pos.z;
-    if (it.box) { // distância até a borda da mesa
+    if (it.box) {
       tx = Math.max(it.pos.x - it.box.hx, Math.min(it.pos.x + it.box.hx, player.pos.x));
       tz = Math.max(it.pos.z - it.box.hz, Math.min(it.pos.z + it.box.hz, player.pos.z));
     } else if (it.along) {
@@ -114,83 +145,176 @@ function findFocus() {
     const lim = it.box ? 1.5 : it.along ? 1.3 : it.radius;
     if (d > lim) continue;
     const dot = d > 0.01 ? (dx * fwd.x + dz * fwd.z) / d : 1;
-    if (dot < 0.35) continue;
-    const s = d - dot;
+    if (dot < (it.id === 'seat' ? 0.55 : 0.35)) continue;
+    const s = d - dot + (it.id === 'seat' ? 0.35 : 0); // prefere a mesa à cadeira
     if (s < bestScore) { bestScore = s; best = it; }
   }
   return best;
 }
 
-let beerCount = 0;
+function hideWalkUi() {
+  document.exitPointerLock && document.exitPointerLock();
+  $('walk-hud').classList.add('hidden');
+  $('touch-ui').classList.add('hidden');
+  for (const k in keys) keys[k] = false;
+}
+function showWalkUi() {
+  $('walk-hud').classList.remove('hidden');
+  if (isTouch) $('touch-ui').classList.remove('hidden');
+  $('pause-hint').classList.toggle('hidden', isTouch || document.pointerLockElement === dom);
+}
+
 function interact() {
-  if (state !== 'walk' || !focus) return;
+  if (state !== 'walk' && state !== 'seated') return;
+  if (!focus) { if (seated) standUp(); return; }
   SND.play('click', 0.6);
-  if (focus.id === 'pool') startMinigame('pool');
-  else if (focus.id === 'truco') startMinigame('truco');
-  else if (focus.id === 'jukebox') {
-    const on = SND.toggleJukebox();
-    focus.playing = on;
-    focus.label = on ? 'E — desligar a jukebox' : 'E — ligar a jukebox';
-    toast(on ? '♪ Tocando: "Bossa do Resentec"' : 'Jukebox desligada');
-  } else if (focus.id === 'bar') {
-    beerCount++;
-    const lines = ['Seu Zé: "Saindo uma gelada!" 🍺', 'Seu Zé: "Mais uma? Tá bom…" 🍺', 'Seu Zé: "Essa é por conta da casa." 🍺', 'Seu Zé: "Vai com calma aí, campeão." 🍺'];
-    toast(lines[Math.min(lines.length - 1, beerCount - 1)]);
-    SND.play('ok', 0.4);
-  }
+  const id = focus.id;
+  if (games[id]) startMinigame(id);
+  else if (id === 'seat') sitDown(focus.seat);
+  else if (id === 'bar') openOverlay('menu', () => barMenu.show());
+  else if (id === 'tv') openOverlay('panel', () => tv.open((action) => { closeOverlay(); if (action === 'sofa') sitDown(sofaSeat()); }));
+  else if (id === 'jukebox') openOverlay('panel', () => juke.open(() => closeOverlay()));
+}
+
+function openOverlay(kind, show) {
+  afterOverlay = state;
+  state = kind;
+  hideWalkUi();
+  show();
+}
+function closeOverlay() {
+  if (state !== 'menu' && state !== 'panel') return;
+  state = afterOverlay;
+  showWalkUi();
+  if (!isTouch && dom.requestPointerLock) { try { const r = dom.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* precisa de clique */ } }
+}
+
+// ---------------------------------------------------------------- sentar
+function sofaSeat() { return bar.seats.find(s => Math.abs(s.eye - 1.12) < 1e-3) || bar.seats[0]; }
+function sitDown(seat) {
+  if (!seat) return;
+  if (!seated) seated = { seat, standPos: player.pos.clone() };
+  else seated.seat = seat;
+  // levanta pra frente da cadeira (fora da colisão)
+  const f = new THREE.Vector3(-Math.sin(seat.yaw), 0, -Math.cos(seat.yaw));
+  seated.standPos.copy(seat.pos).addScaledVector(f, -0.62);
+  player.pos.set(seat.pos.x, 0, seat.pos.z);
+  player.yaw = seat.yaw; player.pitch = seat.pitch ?? -0.12;
+  state = 'seated';
+  toast(isTouch ? 'Sentou. Toque em E pra levantar.' : 'Sentou. E (sem nada na mira) ou Esc pra levantar · F fuma', 2600);
+}
+function standUp() {
+  if (!seated) return;
+  const back = seated.standPos.clone();
+  // se atrás da cadeira tiver parede/móvel, tenta os lados
+  const tries = [back];
+  const f = new THREE.Vector3(-Math.sin(seated.seat.yaw), 0, -Math.cos(seated.seat.yaw));
+  tries.push(seated.seat.pos.clone().add(new THREE.Vector3(f.z, 0, -f.x).multiplyScalar(0.62)));
+  tries.push(seated.seat.pos.clone().add(new THREE.Vector3(-f.z, 0, f.x).multiplyScalar(0.62)));
+  tries.push(seated.seat.pos.clone().addScaledVector(f, 0.75));
+  let pick = tries[0];
+  for (const p of tries) { const q = p.clone(); collide(q); if (q.distanceTo(p) < 0.05) { pick = q; break; } }
+  player.pos.copy(pick);
+  collide(player.pos);
+  seated = null;
+  state = 'walk';
 }
 
 // ---------------------------------------------------------------- minigames
-let pool, truco;
+const games = {};
 function startMinigame(which) {
+  if (seated) { player.pos.copy(seated.standPos); seated = null; }
   state = which;
-  document.exitPointerLock && document.exitPointerLock();
-  document.getElementById('walk-hud').classList.add('hidden');
-  document.getElementById('touch-ui').classList.add('hidden');
+  hideWalkUi();
   rig.reset();
-  for (const k in keys) keys[k] = false;
-  if (which === 'pool') pool.enter(); else truco.enter();
+  games[which].enter();
 }
 function endMinigame() {
   state = 'leaving';
   leaveT = 0;
   leaveFrom.pos.copy(camera.position);
   leaveFrom.quat.copy(camera.quaternion);
-  // fica de frente pra mesa que acabou de largar
   rig.reset();
 }
-pool = createPool({ scene, camera, dom, rig, origin: POOL_POS, onExit: endMinigame, toast });
-truco = createTruco({ scene, camera, dom, rig, bar, onExit: endMinigame, toast });
+const common = { scene, camera, dom, rig, onExit: endMinigame, toast, wallet };
+games.pool = createPool({ ...common, origin: POOL_POS });
+games.truco = createTruco({ ...common, bar });
+games.chess = createChess({ ...common, pos: CHESS_POS, topY: GAME_TABLE_Y, opponent: { name: 'Seu Abílio', person: bar.gameNpcs.chess } });
+games.checkers = createCheckers({ ...common, pos: CHECKERS_POS, topY: GAME_TABLE_Y, opponent: { name: 'Dona Cida', person: bar.gameNpcs.checkers } });
+games.domino = createDomino({ ...common, pos: DOMINO_POS, topY: GAME_TABLE_Y, opponent: { name: 'Tonhão', person: bar.gameNpcs.domino } });
+games.pingpong = createPingPong({ ...common, pos: PING_POS, opponent: { name: 'Juninho', person: bar.gameNpcs.pingpong } });
+// onde o jogador fica em pé quando larga cada jogo
+const STAND = {
+  pool: [POOL_POS.x, POOL_POS.z + 1.6, 0], truco: [TRUCO_POS.x - 2.3, TRUCO_POS.z + 1.8, 0.75],
+  chess: [CHESS_POS.x, CHESS_POS.z + 1.25, 0], checkers: [CHECKERS_POS.x, CHECKERS_POS.z + 1.25, 0],
+  domino: [DOMINO_POS.x, DOMINO_POS.z + 1.45, 0], pingpong: [PING_POS.x + 2.1, PING_POS.z, Math.PI / 2]
+};
+
+// ---------------------------------------------------------------- balcão, efeitos, TV, jukebox
+const fx = createFx({
+  scene, camera, renderer, toast,
+  onBlackout() {
+    if (state !== 'walk' && state !== 'seated') return;
+    seated = null;
+    const s = sofaSeat();
+    player.pos.copy(s.pos);
+    sitDown(s);
+  }
+});
+const barMenu = createBarMenu({
+  wallet,
+  onBuy(it) {
+    if (it.cigs) fx.addCigs(it.cigs, it.kind || 'cigarro');
+    else fx.drink(it, MENU_CAT.get(it.id));
+  },
+  onClose: () => closeOverlay()
+});
+const MENU_CAT = new Map();
+for (const c of CATALOG) for (const it of c.items) MENU_CAT.set(it.id, c.cat);
+const tv = createTV({ tv: bar.tv, toast });
+const juke = createJukebox({ jukebox: jukeboxIt, toast, getListener: () => player.pos });
 
 // ---------------------------------------------------------------- input
 document.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   keys[e.code] = true;
+  if (e.repeat) return;
   if (e.code === 'KeyE') interact();
+  if (e.code === 'KeyF' && (state === 'walk' || state === 'seated')) fx.drag();
   if (e.code === 'Escape') {
-    if (state === 'pool' && pool.active) pool.exit();
-    else if (state === 'truco' && truco.active) truco.exit();
+    if (state === 'panel') { tv.close(); juke.close(); }
+    else if (state === 'seated') standUp();
+    else if (games[state] && games[state].active) games[state].exit();
   }
 });
 document.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
 dom.addEventListener('click', () => {
-  if (state === 'walk' && !isTouch && document.pointerLockElement !== dom) dom.requestPointerLock && dom.requestPointerLock();
+  if ((state === 'walk' || state === 'seated') && !isTouch && document.pointerLockElement !== dom) dom.requestPointerLock && dom.requestPointerLock();
 });
 document.addEventListener('pointerlockchange', () => {
   const locked = document.pointerLockElement === dom;
-  document.getElementById('pause-hint').classList.toggle('hidden', locked || state !== 'walk' || isTouch);
+  $('pause-hint').classList.toggle('hidden', locked || (state !== 'walk' && state !== 'seated') || isTouch);
 });
-document.addEventListener('mousemove', (e) => {
-  if (state !== 'walk' || document.pointerLockElement !== dom) return;
-  player.yaw -= e.movementX * 0.0022;
-  player.pitch -= e.movementY * 0.0022;
+function look(dx, dy) {
+  player.yaw -= dx; player.pitch -= dy;
   player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch));
+  if (seated) { // sentado: vira a cabeça, não o corpo inteiro
+    let d = player.yaw - seated.seat.yaw;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    player.yaw = seated.seat.yaw + Math.max(-1.9, Math.min(1.9, d));
+    player.pitch = Math.max(-1.0, Math.min(0.9, player.pitch));
+  }
+}
+document.addEventListener('mousemove', (e) => {
+  if ((state !== 'walk' && state !== 'seated') || document.pointerLockElement !== dom) return;
+  look(e.movementX * 0.0022, e.movementY * 0.0022);
 });
 
 // toque: joystick à esquerda, arrastar o resto da tela pra olhar
 const touchMove = { x: 0, y: 0 };
 if (isTouch) {
-  const joy = document.getElementById('joy'), knob = document.getElementById('joy-knob');
+  const joy = $('joy'), knob = $('joy-knob');
   let joyId = null, lookId = null, lx = 0, ly = 0;
   joy.addEventListener('pointerdown', (e) => { joyId = e.pointerId; joy.setPointerCapture(e.pointerId); });
   joy.addEventListener('pointermove', (e) => {
@@ -203,26 +327,29 @@ if (isTouch) {
   });
   const endJoy = (e) => { if (e.pointerId !== joyId) return; joyId = null; touchMove.x = touchMove.y = 0; knob.style.left = knob.style.top = '40px'; };
   joy.addEventListener('pointerup', endJoy); joy.addEventListener('pointercancel', endJoy);
-  dom.addEventListener('pointerdown', (e) => { if (state === 'walk') { lookId = e.pointerId; lx = e.clientX; ly = e.clientY; } });
+  dom.addEventListener('pointerdown', (e) => { if (state === 'walk' || state === 'seated') { lookId = e.pointerId; lx = e.clientX; ly = e.clientY; } });
   dom.addEventListener('pointermove', (e) => {
-    if (state !== 'walk' || e.pointerId !== lookId) return;
-    player.yaw -= (e.clientX - lx) * 0.005; player.pitch -= (e.clientY - ly) * 0.005;
-    player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch));
+    if ((state !== 'walk' && state !== 'seated') || e.pointerId !== lookId) return;
+    look((e.clientX - lx) * 0.005, (e.clientY - ly) * 0.005);
     lx = e.clientX; ly = e.clientY;
   });
   dom.addEventListener('pointerup', (e) => { if (e.pointerId === lookId) lookId = null; });
-  document.getElementById('touch-act').addEventListener('click', () => interact());
+  $('touch-act').addEventListener('click', () => interact());
+  $('touch-smoke').addEventListener('click', () => fx.drag());
 }
 
 // ---------------------------------------------------------------- tela inicial
-document.getElementById('btn-enter').addEventListener('click', () => {
+function enterBar() {
   SND.initAudio();
-  document.getElementById('intro').classList.add('hidden');
-  document.getElementById('walk-hud').classList.remove('hidden');
-  if (isTouch) document.getElementById('touch-ui').classList.remove('hidden');
+  $('intro').classList.add('hidden');
+  $('hud-top').classList.remove('hidden');
   state = 'walk';
+  showWalkUi();
   if (!isTouch && dom.requestPointerLock) dom.requestPointerLock();
-  toast('Bem-vindo ao Resentec! Sinuca à esquerda, truco à direita.', 3500);
+}
+$('btn-enter').addEventListener('click', () => {
+  enterBar();
+  toast('Bem-vindo ao Resentec! Balcão no fundo, sinuca e TV à esquerda, truco e jukebox à direita, jogos de mesa e ping pong aqui na entrada.', 4500);
 });
 
 window.addEventListener('resize', () => {
@@ -234,16 +361,17 @@ window.addEventListener('resize', () => {
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock();
 let t = 0;
+const q0 = new THREE.Quaternion();
 function frame() {
   const dt = Math.min(0.05, clock.getDelta());
   t += dt;
   for (const u of bar.updaters) u(t);
+  fx.update(dt, t);
 
   if (state === 'intro') {
-    // câmera passeando devagar
-    const a = t * 0.08;
-    camera.position.set(Math.sin(a) * 3.2, 1.9, 2.4 + Math.cos(a) * 1.4);
-    camera.lookAt(Math.sin(a + 1.2) * 2, 1.2, -2);
+    const a = t * 0.07;
+    camera.position.set(Math.sin(a) * 5.5, 2.1, 3.2 + Math.cos(a) * 3.2);
+    camera.lookAt(Math.sin(a + 1.3) * 4, 1.1, 0.5);
   } else if (state === 'walk') {
     let f = 0, s = 0;
     if (keys.KeyW || keys.ArrowUp) f += 1;
@@ -254,6 +382,7 @@ function frame() {
     const len = Math.hypot(f, s);
     if (len > 0.05) {
       if (len > 1) { f /= len; s /= len; }
+      s += fx.drift(t);
       const speed = (keys.ShiftLeft || keys.ShiftRight ? 3.6 : 2.1) * dt;
       const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
       player.pos.x += (-sin * f + cos * s) * speed;
@@ -262,13 +391,10 @@ function frame() {
     }
     collide(player.pos);
     walkCamera();
-    focus = findFocus();
-    promptEl.classList.toggle('hidden', !focus);
-    if (focus) promptEl.textContent = isTouch ? focus.label.replace(/^E — /, '') : focus.label;
-  } else if (state === 'pool') {
-    pool.update(dt);
-  } else if (state === 'truco') {
-    truco.update(dt);
+  } else if (state === 'seated') {
+    walkCamera();
+  } else if (state === 'menu' || state === 'panel') {
+    walkCamera();
   } else if (state === 'leaving') {
     leaveT += dt / 0.7;
     const k = Math.min(1, leaveT);
@@ -277,30 +403,56 @@ function frame() {
     const goalQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
     camera.position.lerpVectors(leaveFrom.pos, goalPos, e);
     camera.quaternion.slerpQuaternions(leaveFrom.quat, goalQ, e);
-    if (k >= 1) {
-      state = 'walk';
-      walkCamera();
-      document.getElementById('walk-hud').classList.remove('hidden');
-      if (isTouch) document.getElementById('touch-ui').classList.remove('hidden');
-      document.getElementById('pause-hint').classList.toggle('hidden', isTouch);
-    }
+    if (k >= 1) { state = 'walk'; walkCamera(); showWalkUi(); }
   }
-  // animações que continuam fora do minigame (bolas caindo, cartas voando)
-  if (state !== 'pool') pool.update(dt);
-  if (state !== 'truco') truco.update(dt);
+  if (state === 'walk' || state === 'seated') {
+    focus = findFocus();
+    const label = focus ? focus.label : seated ? 'E — levantar' : '';
+    promptEl.classList.toggle('hidden', !label);
+    if (label) promptEl.textContent = isTouch ? label.replace(/^E — /, '') : label;
+  }
+  // minigames (os inativos continuam animando: bolas caindo, cartas voando)
+  for (const id in games) games[id].update(dt);
 
+  q0.copy(camera.quaternion);
+  fx.applyCamera(t);
   renderer.render(scene, camera);
+  fx.postRender(t);
+  camera.quaternion.copy(q0);
   requestAnimationFrame(frame);
+}
+
+// ao entrar num jogo, já deixa marcado onde o jogador fica de pé quando sair
+for (const id in games) {
+  const g = games[id];
+  const origEnter = g.enter;
+  g.enter = function () {
+    const st = STAND[id];
+    if (st) { player.pos.set(st[0], 0, st[1]); player.yaw = st[2]; player.pitch = -0.15; }
+    return origEnter.apply(this, arguments);
+  };
 }
 frame();
 
-// atalho pra testes: ?go=pool | ?go=truco
-const go = new URLSearchParams(location.search).get('go');
-if (go === 'pool' || go === 'truco') {
-  document.getElementById('intro').classList.add('hidden');
+// ---------------------------------------------------------------- atalhos pra teste
+// ?go=pool|truco|chess|checkers|domino|pingpong|menu|tv|jukebox|sofa|walk  &drunk=N  &x=..&z=..&yaw=..
+const qs = new URLSearchParams(location.search);
+const go = qs.get('go');
+if (go) {
+  $('intro').classList.add('hidden');
+  $('hud-top').classList.remove('hidden');
   state = 'walk';
-  player.pos.set(go === 'pool' ? POOL_POS.x : 4.3, 0, go === 'pool' ? POOL_POS.z + 1.6 : 2.8);
+  showWalkUi();
+  if (qs.has('x')) player.pos.set(Number(qs.get('x')), 0, Number(qs.get('z') || 0));
+  if (qs.has('yaw')) player.yaw = Number(qs.get('yaw'));
+  if (qs.has('pitch')) player.pitch = Number(qs.get('pitch'));
   walkCamera();
-  startMinigame(go);
+  if (games[go]) startMinigame(go);
+  else if (go === 'menu') openOverlay('menu', () => barMenu.show());
+  else if (go === 'tv') openOverlay('panel', () => tv.open(() => closeOverlay()));
+  else if (go === 'jukebox') openOverlay('panel', () => juke.open(() => closeOverlay()));
+  else if (go === 'sofa') sitDown(sofaSeat());
 }
-window.__resentec = { scene, camera, player, get state() { return state; }, pool: () => pool, truco: () => truco };
+if (qs.has('drunk')) fx.drink({ name: 'Teste', teor: Number(qs.get('drunk')) }, 'DOSES');
+if (qs.has('cigs')) fx.addCigs(Number(qs.get('cigs')));
+window.__resentec = { scene, camera, player, fx, wallet, games, interact, sitDown, standUp, get state() { return state; }, get focus() { return focus; }, pool: () => games.pool, truco: () => games.truco };

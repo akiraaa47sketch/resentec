@@ -30,7 +30,7 @@ function ballTexture(n) {
   return t;
 }
 
-export function createPool({ scene, camera, dom, rig, origin, onExit, toast }) {
+export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wallet }) {
   const root = new THREE.Group();
   root.position.copy(origin);
   scene.add(root);
@@ -302,6 +302,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast }) {
     if (res.gameOver) {
       phase = 'over';
       const youWin = match.winner === 0;
+      if (youWin && mode === 'bot' && wallet) wallet.add(35, 'vitória na sinuca');
       setMsg(youWin ? 'VOCÊ GANHOU!' : 'Billy ganhou…');
       toast(`${who} ${res.msg}`);
       updateHud();
