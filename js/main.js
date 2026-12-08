@@ -17,6 +17,7 @@ import * as SND from './audio.js';
 import { loadAvatarBase, createAvatar } from './avatar.js';
 import { loadPlayerLook, savePlayerLook } from './avatarOptions.js';
 import { createCustomizer } from './customizer.js';
+import { createToonPass } from './toon.js';
 
 const app = document.getElementById('app');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -324,7 +325,9 @@ let playerLook = loadPlayerLook();
 const me = createAvatar(playerLook, { seated: false });
 scene.add(me.group);
 let meYaw = Math.PI;
-const customizer = createCustomizer({ renderer });
+const toon = createToonPass(renderer);
+if (new URLSearchParams(location.search).has('noline')) toon.enabled = false;
+const customizer = createCustomizer({ renderer, draw: (s, c) => toon.render(s, c) });
 function openCustomizer() {
   if (state !== 'walk' && state !== 'seated' && state !== 'intro') return;
   const from = state;
@@ -362,6 +365,7 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'KeyE') interact();
   if (e.code === 'KeyF' && (state === 'walk' || state === 'seated')) fx.drag();
   if (e.code === 'KeyV') toggleThird();
+  if (e.code === 'KeyO' && state !== 'custom') { toon.enabled = !toon.enabled; toast(toon.enabled ? 'Contorno de desenho: ligado (O)' : 'Contorno de desenho: desligado (O)', 1500); }
   if (e.code === 'KeyC' && (state === 'walk' || state === 'seated')) openCustomizer();
   if (e.code === 'Escape') {
     if (state === 'panel') { tv.close(); juke.close(); }
@@ -531,7 +535,7 @@ function frame() {
 
   q0.copy(camera.quaternion);
   fx.applyCamera(t);
-  renderer.render(scene, camera);
+  toon.render(scene, camera);
   fx.postRender(t);
   camera.quaternion.copy(q0);
   requestAnimationFrame(frame);

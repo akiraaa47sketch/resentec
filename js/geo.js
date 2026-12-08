@@ -44,6 +44,7 @@ export function roundedBox(w, h, d, r = 0.02, c = 3) {
   }
   pos.needsUpdate = nor.needsUpdate = uv.needsUpdate = true;
   geo.computeBoundingSphere();
+  geo.userData.shared = true; // cacheada: quem usa não deve dar dispose
   rbCache.set(key, geo);
   return geo;
 }

@@ -13,7 +13,7 @@ export const TABS = [
   {
     id: 'rosto', label: 'Rosto', groups: [
       { key: 'skin', label: 'Pele', colors: SKINS },
-      { key: 'eyes', label: 'Olhos', options: [['normal', 'Normal'], ['grande', 'Grandão'], ['feliz', 'Feliz'], ['sono', 'Com sono'], ['bravo', 'Bravo'], ['pontinho', 'Pontinho'], ['cilios', 'Com cílios'], ['piscando', 'Piscadinha']] },
+      { key: 'eyes', label: 'Olhos', options: [['normal', 'Normal'], ['grande', 'Grandão'], ['feliz', 'Feliz'], ['sono', 'Com sono'], ['bravo', 'Bravo'], ['pontinho', 'Pontinho'], ['cilios', 'Com cílios'], ['piscando', 'Piscadinha'], ['nenhum', 'Sem rosto']] },
       { key: 'eyeColor', label: 'Cor dos olhos', colors: EYE_COLORS },
       { key: 'brows', label: 'Sobrancelha', options: [['normal', 'Normal'], ['grossa', 'Grossa'], ['fina', 'Fina'], ['brava', 'Brava'], ['preocupada', 'Preocupada'], ['monocelha', 'Monocelha'], ['nenhuma', 'Nenhuma']] },
       { key: 'nose', label: 'Nariz', options: [['bolinha', 'Bolinha'], ['batata', 'Batata'], ['pontudo', 'Pontudo'], ['risco', 'Risquinho'], ['nenhum', 'Nenhum']] },
@@ -24,41 +24,44 @@ export const TABS = [
   },
   {
     id: 'cabelo', label: 'Cabelo', groups: [
-      { key: 'hair', label: 'Corte', options: [['curto', 'Curto'], ['raspado', 'Raspado'], ['topete', 'Topete'], ['franja', 'Franja'], ['cacheado', 'Cacheado'], ['black', 'Black power'], ['moicano', 'Moicano'], ['longo', 'Longo'], ['rabo', 'Rabo de cavalo'], ['coque', 'Coque'], ['chiquinha', 'Maria-chiquinha'], ['dread', 'Dread'], ['calvo', 'Calvo'], ['careca', 'Careca']] },
+      { key: 'hair', label: 'Corte', options: [['curto', 'Curto'], ['raspado', 'Raspado'], ['topete', 'Topete'], ['franja', 'Franja'], ['cacheado', 'Cacheado'], ['black', 'Black power'], ['moicano', 'Moicano'], ['longo', 'Longo liso'], ['ondulado', 'Longo ondulado'], ['cacheadoLongo', 'Longo cacheado'], ['rabo', 'Rabo de cavalo'], ['coque', 'Coque'], ['chiquinha', 'Maria-chiquinha'], ['dread', 'Dread'], ['calvo', 'Calvo'], ['careca', 'Careca']] },
       { key: 'hairColor', label: 'Cor', colors: HAIR_COLORS }
     ]
   },
   {
     id: 'chapeu', label: 'Chapéu', groups: [
-      { key: 'hat', label: 'Chapéu', options: [['nenhum', 'Nenhum'], ['bone', 'Boné'], ['boneTras', 'Boné pra trás'], ['gorro', 'Gorro'], ['palha', 'Chapéu de palha'], ['fedora', 'Fedora'], ['cartola', 'Cartola'], ['bandana', 'Bandana']] },
+      { key: 'hat', label: 'Chapéu', options: [['nenhum', 'Nenhum'], ['bone', 'Boné'], ['boneTras', 'Boné pra trás'], ['gorro', 'Gorro'], ['palha', 'Chapéu de palha'], ['fedora', 'Fedora'], ['cartola', 'Cartola'], ['balde', 'Bucket'], ['bandana', 'Bandana']] },
       { key: 'hatColor', label: 'Cor', colors: CLOTH_COLORS }
     ]
   },
   {
     id: 'oculos', label: 'Óculos', groups: [
-      { key: 'glasses', label: 'Modelo', options: [['nenhum', 'Nenhum'], ['redondo', 'Redondo'], ['quadrado', 'Quadrado'], ['nerd', 'Nerd'], ['aviador', 'Aviador escuro'], ['gatinho', 'Gatinho'], ['coracao', 'Coração'], ['monoculo', 'Monóculo']] },
+      { key: 'glasses', label: 'Modelo', options: [['nenhum', 'Nenhum'], ['redondo', 'Redondo'], ['quadrado', 'Quadrado'], ['nerd', 'Nerd'], ['aviador', 'Aviador escuro'], ['escuro', 'Óculos escuro'], ['gatinho', 'Gatinho'], ['coracao', 'Coração'], ['monoculo', 'Monóculo']] },
       { key: 'glassesColor', label: 'Armação', colors: METAL_COLORS }
     ]
   },
   {
     id: 'acessorios', label: 'Acessórios', groups: [
-      { key: 'acc', label: 'Acessório', options: [['nenhum', 'Nenhum'], ['corrente', 'Corrente de ouro'], ['perolas', 'Colar de pérolas'], ['gravata', 'Gravata'], ['borboleta', 'Gravata-borboleta'], ['cachecol', 'Cachecol'], ['fone', 'Fone de ouvido']] },
-      { key: 'accColor', label: 'Cor', colors: CLOTH_COLORS }
+      { key: 'acc', label: 'Acessório', options: [['nenhum', 'Nenhum'], ['corrente', 'Corrente de ouro'], ['perolas', 'Colar de pérolas'], ['gravata', 'Gravata'], ['borboleta', 'Gravata-borboleta'], ['cachecol', 'Cachecol'], ['fone', 'Fone de ouvido'], ['bolsa', 'Bolsinha'], ['crucifixo', 'Crucifixo']] },
+      { key: 'accColor', label: 'Cor', colors: CLOTH_COLORS },
+      { key: 'earrings', label: 'Brinco', options: [['nenhum', 'Nenhum'], ['argola', 'Argola'], ['bolinha', 'Bolinha'], ['perola', 'Pérola']] },
+      { key: 'earColor', label: 'Cor do brinco', colors: ['#d8a93a', '#d9d9d9', '#1a1a1a', '#e05a9a'] }
     ]
   },
   {
     id: 'roupa', label: 'Roupa', groups: [
-      { key: 'top', label: 'Parte de cima', options: [['camiseta', 'Camiseta'], ['regata', 'Regata'], ['mangaLonga', 'Manga longa'], ['social', 'Camisa social'], ['time', 'Camisa de time'], ['jaqueta', 'Jaqueta'], ['moletom', 'Moletom'], ['avental', 'Avental']] },
+      { key: 'top', label: 'Parte de cima', options: [['camiseta', 'Camiseta'], ['regata', 'Regata'], ['mangaLonga', 'Manga longa'], ['social', 'Camisa social'], ['time', 'Camisa de time'], ['jaqueta', 'Jaqueta'], ['moletom', 'Moletom'], ['golaV', 'Gola V'], ['avental', 'Avental']] },
       { key: 'pattern', label: 'Estampa', options: [['liso', 'Lisa'], ['listrado', 'Listrada'], ['xadrez', 'Xadrez'], ['floral', 'Florida'], ['bolinhas', 'Bolinhas'], ['camuflado', 'Camuflada']] },
       { key: 'topColor', label: 'Cor principal', colors: CLOTH_COLORS },
       { key: 'topColor2', label: 'Segunda cor', colors: CLOTH_COLORS }
     ]
   },
   {
-    id: 'calca', label: 'Calça', groups: [
-      { key: 'bottom', label: 'Modelo', options: [['calca', 'Calça'], ['jeans', 'Jeans'], ['bermuda', 'Bermuda'], ['short', 'Short']] },
+    id: 'calca', label: 'Calça e pé', groups: [
+      { key: 'bottom', label: 'Modelo', options: [['calca', 'Calça'], ['jeans', 'Jeans'], ['cargo', 'Cargo'], ['larga', 'Pantalona'], ['bermuda', 'Bermuda'], ['short', 'Short']] },
       { key: 'bottomColor', label: 'Cor', colors: PANTS_COLORS },
-      { key: 'shoeColor', label: 'Sapato', colors: SHOE_COLORS }
+      { key: 'shoes', label: 'Calçado', options: [['tenis', 'Tênis'], ['botinha', 'Tênis cano alto'], ['sapato', 'Sapato'], ['chinelo', 'Chinelo']] },
+      { key: 'shoeColor', label: 'Cor do calçado', colors: SHOE_COLORS }
     ]
   },
   {
@@ -73,7 +76,8 @@ export const DEFAULT_LOOK = {
   skin: '#d9a47c', eyes: 'normal', eyeColor: '#3b2314', brows: 'normal', nose: 'bolinha', mouth: 'sorriso', beard: 'nenhuma', marks: 'nenhum',
   hair: 'curto', hairColor: '#2a1a10', hat: 'nenhum', hatColor: '#1f4fa8', glasses: 'nenhum', glassesColor: '#1a1a1a',
   acc: 'nenhum', accColor: '#c43c2c', top: 'camiseta', pattern: 'liso', topColor: '#3a6ea5', topColor2: '#f2f2f2',
-  bottom: 'jeans', bottomColor: '#3b4b6b', shoeColor: '#1d1512', build: 'normal', height: 'medio', apron: null
+  bottom: 'jeans', bottomColor: '#3b4b6b', shoes: 'tenis', shoeColor: '#1d1512', build: 'normal', height: 'medio',
+  earrings: 'nenhum', earColor: '#d8a93a'
 };
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -87,6 +91,8 @@ export function randomLook() {
   if (Math.random() < 0.55) L.hat = 'nenhum';
   if (Math.random() < 0.55) L.glasses = 'nenhum';
   if (Math.random() < 0.5) L.acc = 'nenhum';
+  if (Math.random() < 0.6) L.earrings = 'nenhum';
+  if (L.eyes === 'nenhum' && Math.random() < 0.8) L.eyes = 'normal';
   if (Math.random() < 0.5) L.beard = 'nenhuma';
   if (Math.random() < 0.5) L.marks = 'nenhum';
   if (Math.random() < 0.6) L.pattern = 'liso';

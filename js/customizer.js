@@ -6,7 +6,7 @@ import { TABS, randomLook, DEFAULT_LOOK } from './avatarOptions.js';
 
 const FACE_TABS = new Set(['rosto', 'cabelo', 'chapeu', 'oculos']);
 
-export function createCustomizer({ renderer, onClose }) {
+export function createCustomizer({ renderer, onClose, draw }) {
   const root = document.getElementById('custom');
   const tabsEl = document.getElementById('cz-tabs');
   const bodyEl = document.getElementById('cz-body');
@@ -144,8 +144,8 @@ export function createCustomizer({ renderer, onClose }) {
     zoom += (Math.min(1.4, zoomGoal + userZoom) - zoom) * Math.min(1, dt * 4);
     const z = Math.max(-0.4, zoom);
     const h = 1.65 * (avatar.group.children[0].scale.y || 1);
-    camLook.set(0, THREE.MathUtils.lerp(h * 0.52, h * 0.72, Math.min(1, Math.max(0, z))), 0);
-    const dist = THREE.MathUtils.lerp(4.2, 3.0, Math.min(1, Math.max(0, z))) - Math.max(0, z - 1) * 1.6 + Math.min(0, z) * -1.5;
+    camLook.set(0, THREE.MathUtils.lerp(h * 0.52, h * 0.73, Math.min(1, Math.max(0, z))), 0);
+    const dist = THREE.MathUtils.lerp(4.4, 3.6, Math.min(1, Math.max(0, z))) - Math.max(0, z - 1) * 1.6 + Math.min(0, z) * -1.5;
     const asp = window.innerWidth / window.innerHeight;
     const k = asp < 1 ? Math.max(1, 0.9 / asp) : 1; // tela em pé: afasta pra caber
     camPos.set(0, camLook.y + 0.15 + (1 - Math.min(1, Math.max(0, z))) * 0.3, dist * k);
@@ -159,7 +159,7 @@ export function createCustomizer({ renderer, onClose }) {
     camera.aspect = w / hh;
     camera.setViewOffset(w, hh, -pw / 2, ph / 2, w, hh);
     camera.updateProjectionMatrix();
-    renderer.render(scene, camera);
+    if (draw) draw(scene, camera); else renderer.render(scene, camera);
   }
 
   return { show, close, render, get isOpen() { return open; } };

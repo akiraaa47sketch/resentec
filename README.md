@@ -16,26 +16,33 @@ balcão com cardápio, TV, jukebox e um monte de jogo:
 Vencer rende dinheiro (fica salvo no navegador) pra gastar no balcão.
 
 ### Seu personagem
-Todo mundo no bar, você e os NPCs, usa o mesmo corpo 3D (`assets/models/base.glb`). Ele foi reduzido
-de 5 milhões pra 17 mil triângulos e ganha um esqueleto gerado na hora. Assim dá pra sentar,
-andar e virar a cabeça.
+Todo mundo no bar, você e os NPCs, é um boneco estilo massinha: cabeção redondo e liso, mãos de
+bolinha e tênis gordinho. O corpo é montado na hora (sem arquivo de modelo) e as roupas são peças
+com volume: mangas, calças e calçados de verdade. Dá pra sentar, andar e virar a cabeça.
 
 Para abrir a personalização, use o botão **Personagem** na tela inicial, a tecla **C** ou o 👤 no
 canto da tela. Dá pra escolher:
-- **Rosto**: pele, olhos (8 tipos), cor dos olhos, sobrancelha, nariz, boca, barba e detalhes
+- **Rosto**: pele, olhos (8 tipos, ou "sem rosto" como boneco de vitrine), cor dos olhos, sobrancelha, nariz, boca, barba e detalhes
   (sardas, bochechas, pinta, cicatriz, olheiras, batom).
-- **Cabelo**: 14 cortes (curto, raspado, topete, franja, cacheado, black power, moicano, longo,
-  rabo de cavalo, coque, maria-chiquinha, dread, calvo, careca) e 14 cores.
-- **Chapéu**: boné, boné pra trás, gorro, palha, fedora, cartola e bandana.
-- **Óculos**: redondo, quadrado, nerd, aviador escuro, gatinho, coração e monóculo, com a cor da armação.
-- **Acessórios**: corrente de ouro, colar de pérolas, gravata, gravata-borboleta, cachecol e fone.
-- **Roupa**: camiseta, regata, manga longa, camisa social, camisa de time, jaqueta, moletom ou
-  avental. Também escolhe a estampa (lisa, listrada, xadrez, florida, bolinhas, camuflada) e duas cores.
-- **Calça**: calça, jeans, bermuda ou short, e a cor do sapato.
+- **Cabelo**: 16 cortes (curto, raspado em degradê, topete, franja, cacheado, black power, moicano,
+  longo liso, longo ondulado, longo cacheado, rabo de cavalo, coque, maria-chiquinha, dread, calvo,
+  careca) e 14 cores.
+- **Chapéu**: boné, boné pra trás, gorro, palha, fedora, cartola, bucket e bandana.
+- **Óculos**: redondo, quadrado, nerd, aviador escuro, óculos escuro, gatinho, coração e monóculo,
+  com a cor da armação.
+- **Acessórios**: corrente de ouro, colar de pérolas, crucifixo, gravata, gravata-borboleta,
+  cachecol, fone e bolsinha transversal, mais brincos (argola, bolinha, pérola).
+- **Roupa**: camiseta, regata, manga longa, gola V, camisa social, camisa de time, jaqueta, moletom
+  ou avental. Também escolhe a estampa (lisa, listrada, xadrez, florida, bolinhas, camuflada) e duas cores.
+- **Calça e pé**: calça, jeans, cargo, pantalona, bermuda ou short; tênis, tênis cano alto, sapato
+  ou chinelo, e a cor do calçado.
 - **Corpo**: magro, normal ou fortinho, e altura.
 
 O visual fica salvo no navegador. Aperte **V** pra alternar entre 1ª e 3ª pessoa e ver seu boneco
 andando pelo bar.
+
+O jogo tem um contorno escuro estilo desenho animado em volta das coisas. A tecla **O** liga e
+desliga (fica salvo).
 
 ### O balcão do Seu Zé
 Interagir no balcão abre um cardápio no estilo GTA VI. Ele tem cervejas, drinks, doses,
@@ -66,6 +73,7 @@ O volume baixa conforme você se afasta. Também tem a "música da casa" (bossa 
 | `F` | dar uma tragada (se tiver comprado cigarro) |
 | `V` | câmera em 1ª / 3ª pessoa |
 | `C` | personalizar o personagem |
+| `O` | liga/desliga o contorno de desenho |
 | `Esc` | sair do jogo / levantar |
 
 No celular aparecem o joystick e os botões **E** e **F**.
@@ -83,7 +91,7 @@ A transmissão de tela precisa de `localhost` ou `https`.
 
 Atalhos pra testar direto: `?go=pool`, `truco`, `chess`, `checkers`, `domino`, `pingpong`,
 `menu`, `tv`, `jukebox`, `sofa` ou `custom`. Dá pra somar `&drunk=8` pra chegar chapado e `&third=1`
-pra começar em 3ª pessoa.
+pra começar em 3ª pessoa. `&noline` desliga o contorno.
 
 ## Estrutura
 
@@ -96,12 +104,13 @@ js/fx.js                porre (câmera, visão dupla, apagão) e cigarro na mão
 js/tv.js                TV com transmissão de tela (getDisplayMedia)
 js/jukebox.js           jukebox com SoundCloud
 js/wallet.js            dinheiro do jogador
-js/avatar.js            corpo do personagem: esqueleto automático, roupa no shader, poses e animação
-js/avatarParts.js       cabelos, chapéus, óculos, acessórios e golas (ajustados à cabeça)
+js/avatar.js            boneco procedural: corpo, roupas com volume, calçados, poses e animação
+js/avatarParts.js       cabelos, chapéus, óculos, brincos, acessórios e golas (ajustados à cabeça)
 js/avatarFace.js        rosto desenhado (olhos, boca, nariz, barba, detalhes)
 js/avatarOptions.js     catálogo da personalização e visual salvo
 js/customizer.js        tela de personalização
 js/people.js            NPCs (usam o avatar)
+js/toon.js              contorno de desenho (passe de tela cheia pela profundidade)
 js/textures.js, audio.js
 js/pool*.js             sinuca
 js/truco/               truco (regras e bots portados do trutec)
@@ -110,7 +119,6 @@ js/games/chess*.js      xadrez (motor + mesa 3D)
 js/games/checkers*.js   damas
 js/games/domino*.js     dominó
 js/games/pingpong.js    ping pong
-vendor/                 three.js r170 + GLTFLoader e decoder meshopt (MIT)
-assets/models/base.glb  corpo do personagem
+vendor/                 three.js r170 + BufferGeometryUtils (MIT)
 assets/                 vozes do truco e sons de carta (do trutec; cartas: Kenney, CC0)
 ```
