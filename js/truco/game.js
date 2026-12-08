@@ -507,8 +507,6 @@ export function createTruco({ scene, camera, dom, rig, bar, onExit, toast, walle
       if (res.trickResult) {
         const tr = res.trickResult;
         await sleep(450);
-        // revela as escondidas
-        for (const pl of tr.plays) if (pl.hidden) { const hm = cardObjs.get(pl.card.id); tween(hm, hm.position.clone().setY(hm.position.y + 0.0), flatUp(angleOf(pl.seat)), 0.3); }
         refreshHud();
         if (tr.tie) { msg('MELOU!'); say(0, 'Melou!', true, 1200); }
         else msg(`${nameOf(tr.winnerSeat)} fez a ${['primeira', 'segunda', 'terceira'][room.tricks.length - 1]}`);

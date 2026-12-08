@@ -8,8 +8,11 @@ import { drawFace, FACE_W, FACE_CY } from './avatarFace.js';
 import { buildHair, buildHat, buildGlasses, buildAccessory, buildTopExtras, buildEarrings, disposeTree } from './avatarParts.js';
 import { roundedBox } from './geo.js';
 
-export const HEIGHT = 1.65;      // altura com cabelo, em pé (escala média)
-const HEAD_TOP = 1.575;          // topo da cabeça (sem cabelo)
+// cabeça (e tudo que vai nela: rosto, cabelo, chapéu, óculos) desenhada no tamanho "cabeção" e
+// reduzida por HEAD_S a partir do pescoço
+const HEAD_S = 0.8;
+export const HEIGHT = 1.52;      // altura com cabelo, em pé (escala média)
+const HEAD_TOP = 0.885 + (0.35 + 0.34) * HEAD_S; // topo da cabeça (sem cabelo)
 
 // ---------------------------------------------------------------- esqueleto (metros, em pé)
 const JOINTS = {
@@ -270,7 +273,9 @@ export function createAvatar(look = DEFAULT_LOOK, opts = {}) {
   const headMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 30), M.skin);
   headMesh.scale.set(RX, RY, RZ); headMesh.position.set(0, HCY, 0);
   headMesh.castShadow = true; // sem receber sombra: rosto limpinho (sombra do cabelo deixava manchas)
-  bones.head.add(headMesh);
+  const headS = new THREE.Group(); headS.scale.setScalar(HEAD_S);
+  bones.head.add(headS);
+  headS.add(headMesh);
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.07, 0.09, 18), M.skin);
   bones.head.add(neck);
   const faceCanvas = [document.createElement('canvas'), document.createElement('canvas')];
@@ -278,10 +283,10 @@ export function createAvatar(look = DEFAULT_LOOK, opts = {}) {
   const faceMat = new THREE.MeshStandardMaterial({ map: faceTex[0], transparent: true, roughness: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const face = new THREE.Mesh(faceGeo(), faceMat);
   face.renderOrder = 1;
-  bones.head.add(face);
+  headS.add(face);
 
   const headParts = new THREE.Group(), chestParts = new THREE.Group();
-  bones.head.add(headParts); bones.chest.add(chestParts);
+  headS.add(headParts); bones.chest.add(chestParts);
 
   let L = { ...DEFAULT_LOOK };
   let scale = 1;
@@ -564,7 +569,7 @@ export function createAvatar(look = DEFAULT_LOOK, opts = {}) {
     setWalk(speed) { walkSpeed = speed; },
     headWorld(out = new THREE.Vector3()) {
       bones.head.getWorldPosition(out);
-      return out.add(tmpV.set(0, HCY * scale, 0));
+      return out.add(tmpV.set(0, HCY * HEAD_S * scale, 0));
     },
     lookAt(v) { if (v) { look3.copy(v); hasLook = true; } else hasLook = false; },
     update,

@@ -163,9 +163,9 @@ export class Room {
     const n = this.players.length;
     const startIdx = this.trickStartIndex();
     const plays = this.table.slice(startIdx, startIdx + n);
-    // (como no trutec: a carta escondida só esconde o valor dos outros até a vaza fechar)
+    // carta escondida (jogada de costas) não vale nada: perde pra qualquer carta aberta e nunca é revelada
     const outcome = evaluateEntries(
-      plays.map(p => ({ seat: p.seat, strength: cardStrength(p.card, this.manilhaRank) })),
+      plays.map(p => ({ seat: p.seat, strength: p.hidden ? -1 : cardStrength(p.card, this.manilhaRank) })),
       (seat) => this.seatTeam(seat)
     );
     const { tie, winnerTeam, winnerSeat } = outcome;

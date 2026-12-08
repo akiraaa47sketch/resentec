@@ -273,11 +273,20 @@ export function createBot(deps) {
       if (call) return { type: 'call', level: NEXT_LEVEL[room.stake] };
     }
 
-    // esconder a carta (só depois da 1ª vaza): quando é uma carta de sacrifício
+    // esconder a carta (só depois da 1ª vaza). Escondida vale zero, então só esconde quando ela
+    // já ia perder (adversário tem carta aberta maior) ou quando o parceiro já está ganhando a vaza.
     let hidden = false;
     if (room.tricks.length > 0 && hand.length > 1) {
+      const onTable = room.table.slice(room.trickStartIndex());
+      let bestOpp = -1, bestMate = -1;
+      for (const pl of onTable) {
+        const st = pl.hidden ? -1 : cardStrength(pl.card, room.manilhaRank);
+        if (room.seatTeam(pl.seat) === team) bestMate = Math.max(bestMate, st); else bestOpp = Math.max(bestOpp, st);
+      }
+      const lost = bestOpp > pick.s;
+      const mateHolds = bestMate > bestOpp && bestMate >= pick.s && onTable.length === room.players.length - 1;
       const weakest = Math.min.apply(null, cands.map(c => c.s));
-      if (pick.s === weakest && Math.random() < 0.45) hidden = true;
+      if ((lost || mateHolds) && pick.s === weakest && Math.random() < 0.6) hidden = true;
     }
     return { type: 'play', cardId: pick.card.id, hidden };
   }

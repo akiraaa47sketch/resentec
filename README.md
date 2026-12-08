@@ -6,7 +6,7 @@ balcão com cardápio, TV, jukebox e um monte de jogo:
 - **Sinuca 3D** (mesa com caçapas de verdade, boca de couro e saquinho de rede): bola 8 contra o **Billy** (bot que simula as tacadas antes de jogar) ou treino livre.
 - **Mesa de truco**: Truco Paulista contra a turma do trutec, **Jailson**, **João** e **Thiago**,
   em 2 x 2 ou 1 x 1. As regras e os bots foram portados do trutec: manilha pela vira, melou,
-  truco/seis/nove/doze, carta escondida, mão de 11 e mão de ferro.
+  truco/seis/nove/doze, carta escondida (vai de costas e não vale nada), mão de 11 e mão de ferro.
 - **Xadrez** com o **Seu Abílio**: regras completas (roque, en passant, promoção), IA alfa-beta.
 - **Damas** com a **Dona Cida**: regra brasileira, com captura obrigatória pela maioria e dama que voa.
 - **Dominó** com o **Tonhão**: duplo-seis 1 x 1 com compra, partida até 50 pontos.

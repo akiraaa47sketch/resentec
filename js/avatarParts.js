@@ -68,7 +68,8 @@ function shellGeo(H, fn, segW = 104, segH = 68, sink = 0.018) {
     d.fromBufferAttribute(p, i).normalize();
     const [c, th] = fn(d);
     cov[i] = c;
-    H.surf(d, c * th - (1 - c) * sink, q);
+    // borda boleada: a espessura sobe rápido logo depois da linha (como massinha), não em rampa
+    H.surf(d, Math.sqrt(c) * th - (1 - c) * sink, q);
     p.setXYZ(i, q.x, q.y, q.z);
     uv[i * 2] = Math.abs(Math.atan2(d.x, d.z)) / Math.PI;
     uv[i * 2 + 1] = 1 - Math.acos(Math.max(-1, Math.min(1, d.y))) / Math.PI;
@@ -81,6 +82,27 @@ function shellGeo(H, fn, segW = 104, segH = 68, sink = 0.018) {
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.computeVertexNormals();
   return g;
+}
+// direções espalhadas por igual na esfera (pra cachos)
+function fibDirs(n, seed = 0) {
+  const out = [], ga = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < n; i++) {
+    const y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y), a = i * ga + seed;
+    out.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+  }
+  return out;
+}
+// bolotas: altura 0..1 da maior "calota" redonda que passa por d (vincos entre elas = cachos de massinha)
+function caps(dirs, rad) {
+  const cosR = Math.cos(rad);
+  return (d) => {
+    let best = 0;
+    for (const c of dirs) {
+      const dt = d.x * c.x + d.y * c.y + d.z * c.z;
+      if (dt > cosR) { const a = Math.acos(Math.min(1, dt)) / rad; const h = Math.sqrt(1 - a * a); if (h > best) best = h; }
+    }
+    return best;
+  };
 }
 const horiz = (d) => { const h = Math.hypot(d.x, d.z) || 1e-6; return [d.x / h, d.z / h]; };
 // linha do cabelo: frente (testa), lados e nuca
@@ -110,35 +132,50 @@ function ellipsoidChain(points, radii, mat, stretch = 1.35) {
   geos.forEach(g => g.dispose());
   return m;
 }
-// cabelo comprido caindo atrás e dos lados (folha dupla face). opt: wave (ondas), curl (cachos)
+// cabelo comprido caindo atrás e dos lados: placa com espessura (fecha embaixo e nas pontas),
+// a barra termina em pontas de mecha arredondadas. opt: wave (ondas), curl (cachos), locks (nº de pontas)
 function drapeGeo(H, thick, len, opt = {}) {
-  const wave = opt.wave || 0, curl = opt.curl || 0;
-  const nP = 40, nS = 26, phi0 = 0.3 * Math.PI, phi1 = 1.7 * Math.PI, th0 = 0.45 * Math.PI;
+  const wave = opt.wave || 0, curl = opt.curl || 0, locks = opt.locks || 9;
+  const nP = 64, nS = 26, phi0 = 0.3 * Math.PI, phi1 = 1.7 * Math.PI, th0 = 0.45 * Math.PI;
   const pos = [], uv = [], idx = [];
   const C = H.C, d = new THREE.Vector3(), P0 = new THREE.Vector3();
+  const rows = nS + 1;
+  const outer = [], inner = [];
   for (let i = 0; i <= nP; i++) {
-    const phi = lerp(phi0, phi1, i / nP);
+    const u = i / nP, phi = lerp(phi0, phi1, u);
     const sx = Math.sin(phi), cz = Math.cos(phi);
     d.set(sx * Math.sin(th0), Math.cos(th0), cz * Math.sin(th0)).normalize();
     H.surf(d, thick * 0.6, P0);
     const r0 = Math.hypot(P0.x - C.x, P0.z - C.z);
     const back = (1 - cz) / 2;
-    const L = len * (0.7 + 0.3 * back) * (0.94 + 0.12 * noise3(i * 0.6, 3, 1));
+    // pontas de mecha: cada mecha termina num arco
+    const tip = Math.sqrt(Math.abs(Math.sin(u * Math.PI * locks)));
+    const L = len * (0.72 + 0.28 * back) * (0.9 + 0.1 * tip);
+    const ends = Math.pow(Math.sin(u * Math.PI), 0.35);           // afina nas pontas da cortina (perto do rosto)
     for (let j = 0; j <= nS; j++) {
       const s = j / nS, y = P0.y - s * L;
       const sec = H.section(y);
       const rHead = sec.rx > 0 ? 1 / Math.hypot(sx / sec.rx, cz / Math.max(0.01, sec.rz)) : 0;
-      let r = r0 + 0.04 * s * s;
-      r += wave * s * Math.sin(s * L * 26 + i * 0.35) ;
-      r += curl * (noise3(i * 0.9, s * L * 22, 4) - 0.35) * Math.min(1, s * 3);
-      r = Math.max(r, rHead + thick * 0.6);
-      pos.push(C.x + sx * r, y, C.z + cz * r);
-      uv.push(i / nP * 3, 1 - s);
+      let r = r0 + 0.035 * s * s;
+      r += wave * s * Math.sin(s * L * 26 + i * 0.3);
+      r += curl * (noise3(i * 0.5, s * L * 14, 4) - 0.35) * Math.min(1, s * 3);
+      // espessura: cheia em cima, boleada no fim (fecha) e um friso entre mechas
+      const groove = 1 - 0.35 * (1 - tip) * smooth(0.3, 0.8, s);
+      const tk = thick * Math.sqrt(Math.max(0, 1 - Math.pow(s, 5))) * ends * groove;
+      const ro = Math.max(r, rHead + tk + 0.004);
+      outer.push([C.x + sx * ro, y, C.z + cz * ro]);
+      inner.push([C.x + sx * (ro - tk), y, C.z + cz * (ro - tk)]);
     }
   }
+  const n = outer.length;
+  for (const p of outer) pos.push(...p);
+  for (const p of inner) pos.push(...p);
+  for (let i = 0; i <= nP; i++) for (let j = 0; j <= nS; j++) uv.push(i / nP * 3, 1 - j / nS);
+  for (let i = 0; i <= nP; i++) for (let j = 0; j <= nS; j++) uv.push(i / nP * 3, 1 - j / nS);
   for (let i = 0; i < nP; i++) for (let j = 0; j < nS; j++) {
-    const a = i * (nS + 1) + j, b = a + nS + 1;
-    idx.push(a, a + 1, b, b, a + 1, b + 1);
+    const a = i * rows + j, b = a + rows;
+    idx.push(a, a + 1, b, b, a + 1, b + 1);                       // fora
+    idx.push(n + a, n + b, n + a + 1, n + b, n + b + 1, n + a + 1); // dentro (invertido)
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -173,16 +210,22 @@ export function buildHair(H, L, hat) {
   const n4 = (d, f) => noise3(d.x * f + 7, d.y * f + 3, d.z * f + 11);
   const clampHat = (d, th) => {
     if (!hat) return th;
-    const hc = hat.cov(d);
+    const hc = (hat.covHair || hat.cov)(d);
     return th * (1 - hc) + Math.min(th, 0.006) * hc;
   };
   const big = ['black', 'moicano', 'topete', 'coque'].includes(st);
   const style = hat && big ? 'curto' : st;
-  // mechas esculpidas: ondulação grossa na espessura + linha da testa recortada
+  // mechas esculpidas: franja recortada em gomos + volume em gomos largos (nada de ruído miúdo)
   const scallop = (d, amt, n) => { const [fx, fz] = horiz(d); return fz > 0 ? amt * Math.abs(Math.sin(Math.atan2(fx, fz) * n)) * fz : 0; };
-  const base = (front, side, back, th, lump = 0.35, soft = 0.07) => (d) => {
+  const soft = (d) => 0.85 + 0.3 * n4(d, 2.6);                     // ondulação larga do volume
+  // gomos de mecha na testa (franja de boneco): calotas encostadas na linha do cabelo
+  const fringe = (n, y, spread, rad, lean = 0) => caps(Array.from({ length: n }, (_, i) => {
+    const t = n > 1 ? i / (n - 1) - 0.5 : 0;
+    return new THREE.Vector3(t * spread + lean, y, 1).normalize();
+  }), rad);
+  const base = (front, side, back, th) => (d) => {
     const cut = hairline(d, front, side, back) + scallop(d, 0.05, 5);
-    return [smooth(cut - 0.03, cut + soft, d.y), clampHat(d, th * (1 - lump * 0.5 + lump * n4(d, 6)))];
+    return [smooth(cut - 0.03, cut + 0.07, d.y), clampHat(d, th * soft(d))];
   };
   let fn;
   switch (style) {
@@ -190,79 +233,106 @@ export function buildHair(H, L, hat) {
       const cut = hairline(d, 0.52, 0.0, -0.4);
       return [smooth(cut - 0.02, cut + 0.03, d.y), 0.006];
     }; break;
-    case 'curto': fn = (d) => {
-      const cut = hairline(d, 0.45, 0.02, -0.42) + scallop(d, 0.07, 6);
-      const tuft = 0.022 * smooth(-0.1, 0.6, d.y) * Math.pow(n4(d, 5.5), 1.5);
-      return [smooth(cut - 0.03, cut + 0.06, d.y), clampHat(d, 0.034 + tuft * 2.2 + 0.01 * n4(d, 13))];
-    }; break;
+    case 'curto': {
+      const fr = fringe(5, 0.5, 1.1, 0.26, 0.12);
+      const crown = caps(fibDirs(14, 1).filter(v => v.y > 0.25), 0.5);
+      fn = (d) => {
+        const cut = hairline(d, 0.45, 0.02, -0.42) + scallop(d, 0.07, 6);
+        const th = 0.032 + 0.018 * fr(d) + 0.016 * crown(d) * smooth(0.1, 0.6, d.y);
+        return [smooth(cut - 0.03, cut + 0.06, d.y), clampHat(d, th * soft(d))];
+      };
+    } break;
     case 'topete': fn = (d) => {
-      const [c, th] = base(0.5, 0.06, -0.4, 0.026, 0.25)(d);
+      const [c, th] = base(0.5, 0.06, -0.4, 0.026)(d);
       const [, fz] = horiz(d);
       const q = smooth(0.4, 0.9, fz) * smooth(0.35, 0.75, d.y);
-      return [c, clampHat(d, th + 0.08 * q)];
+      return [c, clampHat(d, th + 0.09 * q * q * (3 - 2 * q))];
     }; break;
-    case 'franja': fn = (d) => { // risca no meio e mechas caindo pros lados
-      const [fx, fz] = horiz(d);
-      let cut = hairline(d, 0.3, -0.08, -0.48);
-      if (fz > 0) cut -= 0.12 * smooth(0.15, 0.5, Math.abs(fx)) * fz;
-      cut += scallop(d, 0.06, 4);
-      const part = fz > 0 ? 0.012 * (1 - smooth(0.0, 0.08, Math.abs(d.x))) : 0;
-      const th = 0.036 + 0.014 * smooth(0.2, 0.8, Math.abs(fx)) - part;
-      return [smooth(cut - 0.03, cut + 0.05, d.y), clampHat(d, th * (0.85 + 0.3 * n4(d, 6)))];
-    }; break;
-    case 'cacheado': fn = (d) => {
-      const cut = hairline(d, 0.4, -0.05, -0.55);
-      const bump = Math.pow(n4(d, 9), 2) * 0.05 + 0.02 * n4(d, 19);
-      return [smooth(cut - 0.04, cut + 0.06, d.y), clampHat(d, 0.045 + bump)];
-    }; break;
-    case 'black': fn = (d) => {
-      const cut = hairline(d, 0.36, -0.12, -0.45);
-      const th = 0.16 * (0.55 + 0.45 * smooth(-0.4, 0.7, d.y)) + 0.025 * Math.pow(n4(d, 10), 2);
-      return [smooth(cut - 0.06, cut + 0.12, d.y), clampHat(d, th)];
-    }; break;
-    case 'moicano': fn = (d) => {
-      const cutB = hairline(d, 0.5, 0.06, -0.38);
-      const buzz = smooth(cutB - 0.03, cutB + 0.03, d.y);
-      const m = (1 - smooth(0.09, 0.17, Math.abs(d.x))) * smooth(-0.4, -0.2, d.y);
-      const th = Math.max(0.005, m * 0.12 * (0.65 + 0.35 * d.y) * (0.8 + 0.4 * n4(d, 7)));
-      return [Math.max(buzz, m), clampHat(d, th)];
-    }; break;
+    case 'franja': { // risca no meio e gomos caindo pros lados
+      const fr = fringe(6, 0.42, 1.3, 0.22);
+      fn = (d) => {
+        const [fx, fz] = horiz(d);
+        let cut = hairline(d, 0.3, -0.08, -0.48);
+        if (fz > 0) cut -= 0.12 * smooth(0.15, 0.5, Math.abs(fx)) * fz;
+        cut += scallop(d, 0.06, 4);
+        const part = fz > 0 ? 0.012 * (1 - smooth(0.0, 0.08, Math.abs(d.x))) : 0;
+        const th = 0.034 + 0.012 * smooth(0.2, 0.8, Math.abs(fx)) + 0.012 * fr(d) - part;
+        return [smooth(cut - 0.03, cut + 0.05, d.y), clampHat(d, th * soft(d))];
+      };
+    } break;
+    case 'cacheado': {
+      const curls = caps(fibDirs(110, 0.4), 0.21);
+      fn = (d) => {
+        const cut = hairline(d, 0.4, -0.05, -0.55);
+        return [smooth(cut - 0.04, cut + 0.06, d.y), clampHat(d, 0.038 + 0.038 * curls(d))];
+      };
+    } break;
+    case 'black': {
+      const curls = caps(fibDirs(150, 0.9), 0.19);
+      fn = (d) => {
+        const cut = hairline(d, 0.36, -0.12, -0.45);
+        const th = 0.15 * (0.55 + 0.45 * smooth(-0.4, 0.7, d.y)) + 0.026 * curls(d);
+        return [smooth(cut - 0.06, cut + 0.12, d.y), clampHat(d, th)];
+      };
+    } break;
+    case 'moicano': {
+      // crista no meio, só onde tem cabelo (não desce pela testa), em gomos pontudos
+      const spikes = caps(Array.from({ length: 7 }, (_, i) => { const a = lerp(0.55, -1.45, i / 6) * 1.0; return new THREE.Vector3(0, Math.cos(a), Math.sin(a)); }), 0.3);
+      fn = (d) => {
+        const cutB = hairline(d, 0.5, 0.06, -0.38);
+        const buzz = smooth(cutB - 0.03, cutB + 0.03, d.y);
+        const w = 1 - smooth(0.06, 0.15, Math.abs(d.x));
+        const m = w * smooth(cutB + 0.02, cutB + 0.12, d.y);
+        const sp = spikes(d);
+        const th = Math.max(0.006, m * (0.035 + 0.15 * sp * sp));
+        return [buzz, clampHat(d, th)];
+      };
+    } break;
     case 'longo': case 'ondulado': fn = (d) => {
       const [fx, fz] = horiz(d);
       let cut = hairline(d, 0.42, -0.25, -0.6);
       if (fz > 0) cut -= 0.1 * smooth(0.2, 0.55, Math.abs(fx)) * fz;
       const part = fz > 0 ? 0.01 * (1 - smooth(0.0, 0.06, Math.abs(d.x))) : 0;
-      return [smooth(cut - 0.03, cut + 0.06, d.y), clampHat(d, (st === 'ondulado' ? 0.04 : 0.03) * (0.85 + 0.3 * n4(d, 5)) - part)];
+      return [smooth(cut - 0.03, cut + 0.06, d.y), clampHat(d, (st === 'ondulado' ? 0.04 : 0.032) * soft(d) - part)];
     }; break;
-    case 'cacheadoLongo': fn = (d) => {
-      const cut = hairline(d, 0.4, -0.3, -0.6);
-      return [smooth(cut - 0.04, cut + 0.06, d.y), clampHat(d, 0.045 + Math.pow(n4(d, 10), 2) * 0.05)];
-    }; break;
-    case 'calvo': fn = (d) => {
+    case 'cacheadoLongo': {
+      const curls = caps(fibDirs(110, 0.4), 0.21);
+      fn = (d) => {
+        const cut = hairline(d, 0.4, -0.3, -0.6);
+        return [smooth(cut - 0.04, cut + 0.06, d.y), clampHat(d, 0.04 + 0.035 * curls(d))];
+      };
+    } break;
+    case 'calvo': fn = (d) => { // ferradura em volta da nuca, afinando até a frente da orelha
       const [, fz] = horiz(d);
-      const c = smooth(0.12, 0.02, d.y) * smooth(-0.4, -0.28, d.y) * smooth(0.45, 0.15, fz);
-      return [c, 0.012 * (0.8 + 0.4 * n4(d, 6))];
+      const c = smooth(-0.5, -0.38, d.y) * smooth(0.06, -0.06, d.y) * smooth(0.3, 0.1, fz);
+      return [c, 0.008 * smooth(0.3, -0.1, fz)];
     }; break;
-    case 'dread': fn = base(0.48, 0.0, -0.45, 0.032, 0.5); break;
+    case 'dread': fn = base(0.48, 0.0, -0.45, 0.032); break;
     case 'rabo': case 'chiquinha': fn = (d) => {
       const cut = hairline(d, 0.5, 0.0, -0.42);
       const part = horiz(d)[1] > 0 ? 0.008 * (1 - smooth(0.0, 0.05, Math.abs(d.x))) : 0;
-      return [smooth(cut - 0.03, cut + 0.05, d.y), clampHat(d, 0.026 * (0.9 + 0.2 * n4(d, 6)) - part)];
+      return [smooth(cut - 0.03, cut + 0.05, d.y), clampHat(d, 0.027 * soft(d) - part)];
     }; break;
     case 'coque': fn = (d) => {
       const cut = hairline(d, 0.48, -0.02, -0.42);
-      return [smooth(cut - 0.03, cut + 0.05, d.y), clampHat(d, 0.028 * (0.85 + 0.3 * n4(d, 7)))];
+      return [smooth(cut - 0.03, cut + 0.05, d.y), clampHat(d, 0.028 * soft(d))];
     }; break;
     default: fn = base(0.5, 0.06, -0.4, 0.03);
   }
+  // de chapéu: a franja da frente fica escondida embaixo dele (não aparece ondulada sob a aba)
+  if (hat && hat.covHair) {
+    const f0 = fn;
+    fn = (d) => { const r = f0(d); const fz = horiz(d)[1]; r[0] *= 1 - hat.covHair(d) * smooth(0.2, 0.6, fz); return r; };
+  }
   let mat;
   const g = shellGeo(H, fn);
-  if (st === 'raspado') { // degradê: escuro no alto, sumindo na pele dos lados
+  if (st === 'raspado' || style === 'moicano' || style === 'calvo') { // degradê: cabelo no alto, sumindo na pele dos lados
     const p = g.attributes.position, cols = new Float32Array(p.count * 3);
     const ch = new THREE.Color(col), cs = new THREE.Color(L.skin), c = new THREE.Color(), dd = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) {
       dd.fromBufferAttribute(p, i).sub(H.C).normalize();
-      c.copy(cs).lerp(ch, 0.35 + 0.65 * smooth(-0.1, 0.45, dd.y));
+      const k = style === 'calvo' ? 0.62 : st === 'raspado' ? 0.35 + 0.65 * smooth(-0.1, 0.45, dd.y) : 0.3 + 0.7 * (1 - smooth(0.08, 0.16, Math.abs(dd.x) / (dd.length() || 1)));
+      c.copy(cs).lerp(ch, k);
       cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b;
     }
     g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
@@ -272,9 +342,9 @@ export function buildHair(H, L, hat) {
 
   const up = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
   const side2 = hairMaterial(col, { side: THREE.DoubleSide });
-  if (style === 'longo') grp.add(new THREE.Mesh(drapeGeo(H, 0.03, 0.55), side2));
-  if (style === 'ondulado') grp.add(new THREE.Mesh(drapeGeo(H, 0.04, 0.58, { wave: 0.03 }), side2));
-  if (style === 'cacheadoLongo') grp.add(new THREE.Mesh(drapeGeo(H, 0.045, 0.62, { curl: 0.09 }), side2));
+  if (style === 'longo') grp.add(new THREE.Mesh(drapeGeo(H, 0.045, 0.55), side2));
+  if (style === 'ondulado') grp.add(new THREE.Mesh(drapeGeo(H, 0.05, 0.58, { wave: 0.028, locks: 7 }), side2));
+  if (style === 'cacheadoLongo') grp.add(new THREE.Mesh(drapeGeo(H, 0.055, 0.62, { curl: 0.07, locks: 11 }), side2));
   if (st === 'rabo') {
     const b = H.surf(up(0, hat ? 0.05 : 0.3, -1), 0.015);
     const pts = [], rad = [];
@@ -340,32 +410,49 @@ export function buildHat(H, L) {
   const grp = new THREE.Group();
   const sh = S();
   const col = L.hatColor;
-  let cov;
+  let cov, covHair = null;
   const shellHat = (cut, th, mat, extra) => {
     cov = (d) => smooth(cut(d) - 0.015, cut(d) + 0.015, d.y);
+    // o cabelo já afina um pouco antes da borda, pra não furar o chapéu
+    covHair = (d) => smooth(cut(d) - 0.09, cut(d) - 0.03, d.y);
     grp.add(new THREE.Mesh(shellGeo(H, (d) => [cov(d), th + (extra ? extra(d) : 0)], 104, 68, 0.016), mat));
   };
   if (st === 'bone' || st === 'boneTras') {
-    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.85, normalMap: sh.knit, normalScale: new THREE.Vector2(0.4, 0.4) });
-    const cutF = (d) => { const [, fz] = horiz(d); return 0.2 + 0.22 * Math.max(0, fz) - 0.04 * Math.max(0, -fz); };
-    shellHat(cutF, 0.032, mat);
-    const btn = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 8), mat);
-    btn.position.copy(H.surf(new THREE.Vector3(0, 1, 0), 0.032)); btn.scale.y = 0.5;
+    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.8, normalMap: sh.knit, normalScale: new THREE.Vector2(0.2, 0.2) });
+    const cutF = (d) => { const [, fz] = horiz(d); return 0.2 + 0.29 * Math.max(0, fz) - 0.04 * Math.max(0, -fz); };
+    // copa estruturada: mais alta na frente (painel da frente), como boné de verdade
+    const front = (d) => { const [, fz] = horiz(d); const q = smooth(0.1, 0.85, fz) * smooth(0.25, 0.75, d.y); return 0.03 * q; };
+    shellHat(cutF, 0.032, mat, front);
+    // costuras dos gomos (6 risquinhos do botão até a borda)
+    const seamMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(col).multiplyScalar(0.6), roughness: 0.8 });
+    for (let k = 0; k < 6; k++) {
+      const a = k / 6 * Math.PI * 2 + Math.PI / 6, pts = [];
+      for (let t = 0; t <= 8; t++) {
+        const el = lerp(Math.PI / 2 - 0.04, 0.5, t / 8);
+        const dd = new THREE.Vector3(Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el)).normalize();
+        pts.push(H.surf(dd, 0.033 + front(dd)));
+      }
+      grp.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.0035, 5, false), seamMat));
+    }
+    const btn = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 8), mat);
+    btn.position.copy(H.surf(new THREE.Vector3(0, 1, 0), 0.034)); btn.scale.y = 0.5;
     grp.add(btn);
     // aba
-    const pe = H.surf(new THREE.Vector3(0, 0.42, 1).normalize(), 0.03);
+    const pe = H.surf(new THREE.Vector3(0, 0.52, 1).normalize(), 0.03);
     const sec = H.section(pe.y);
-    const shape = crescent(sec.rx * 1.03, sec.zf - sec.cz + 0.012, sec.rx * 1.03, sec.zf - sec.cz + 0.24, 0);
-    const brimGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.014, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2, curveSegments: 24 });
+    const shape = crescent(sec.rx * 1.0, sec.zf - sec.cz + 0.012, sec.rx * 1.0, sec.zf - sec.cz + 0.27, 0);
+    const brimGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.02, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 3, curveSegments: 28 });
+    // aba curvadinha (cai nos lados)
+    { const bp = brimGeo.attributes.position; for (let i = 0; i < bp.count; i++) { const x = bp.getX(i); bp.setZ(i, bp.getZ(i) + 0.9 * x * x); } brimGeo.computeVertexNormals(); }
     const brim = new THREE.Mesh(brimGeo, new THREE.MeshStandardMaterial({ color: new THREE.Color(col).multiplyScalar(0.85), roughness: 0.8 }));
-    brim.rotation.x = Math.PI / 2 + 0.12;
+    brim.rotation.x = Math.PI / 2 + 0.08;
     const piv = new THREE.Group();
     piv.position.set(0, pe.y - 0.01, sec.cz);
     piv.add(brim);
     if (st === 'boneTras') piv.rotation.y = Math.PI;
     grp.add(piv);
   } else if (st === 'gorro') {
-    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.95, normalMap: sh.knit, normalScale: new THREE.Vector2(1.2, 1.2) });
+    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.95, normalMap: sh.knit, normalScale: new THREE.Vector2(0.6, 0.6) });
     const cutF = (d) => { const [, fz] = horiz(d); return 0.02 + 0.36 * Math.max(0, fz) - 0.12 * Math.max(0, -fz); };
     shellHat(cutF, 0.04, mat, (d) => 0.014 * (1 - smooth(cutF(d) + 0.08, cutF(d) + 0.12, d.y)));
     const pom = new THREE.Mesh(new THREE.SphereGeometry(0.07, 18, 14), new THREE.MeshStandardMaterial({ color: new THREE.Color(col).lerp(new THREE.Color('#ffffff'), 0.5), roughness: 1, normalMap: sh.knit, normalScale: new THREE.Vector2(2, 2) }));
@@ -391,7 +478,8 @@ export function buildHat(H, L) {
     }
   } else {
     // chapéus de aba (torneados): palha, fedora, cartola
-    const k = st === 'palha' ? 0.62 : st === 'fedora' ? 0.57 : st === 'balde' ? 0.6 : 0.5;
+    // encaixa mais pra baixo na cabeça (antes ficava empoleirado no topo)
+    const k = st === 'palha' ? 0.8 : st === 'fedora' ? 0.76 : st === 'balde' ? 0.8 : 0.7;
     const top = H.surf(new THREE.Vector3(0, 1, 0), 0);
     const ys = top.y - k * (top.y - H.C.y);
     const sec = H.section(ys);
@@ -413,6 +501,11 @@ export function buildHat(H, L) {
       mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.45, side: THREE.DoubleSide });
       band = [[1.012, 0.04], [1.02, 0.1]];
     }
+    // a copa cresce pra cobrir o pedaço da cabeça acima da base (perfis desenhados pra base no alto)
+    const headAbove = top.y - ys, crownTop = Math.max(...prof.map(p => p[1]));
+    const fy = Math.max(1, (headAbove + 0.035 - 0.03) / (crownTop - 0.03));
+    const lift = ([r, y]) => [r, y > 0.03 ? 0.03 + (y - 0.03) * fy : y];
+    prof = prof.map(lift); if (band) band = band.map(lift);
     const lat = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 48);
     const m = new THREE.Mesh(lat, mat);
     const wrap = new THREE.Group();
@@ -427,7 +520,7 @@ export function buildHat(H, L) {
     const tmp = new THREE.Vector3();
     cov = (d) => smooth(ys - 0.03, ys + 0.01, H.surf(d, 0, tmp).y);
   }
-  return { object: grp, cov };
+  return { object: grp, cov, covHair };
 }
 
 // ---------------------------------------------------------------- óculos
