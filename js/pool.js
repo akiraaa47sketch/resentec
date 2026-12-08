@@ -1,7 +1,7 @@
 // Minigame de sinuca 3D: mesa, bolas, taco, câmera, mira e turnos (você x Billy).
 import * as THREE from 'three';
 import * as TX from './textures.js';
-import { T, POCKET_HOLES, rack, step, moving, newEvents, cloneBalls, strike, HEAD_X, FOOT_X, isStripe } from './pool-physics.js';
+import { T, POCKET_HOLES, CUSHION, rack, step, moving, newEvents, cloneBalls, strike, HEAD_X, FOOT_X, isStripe } from './pool-physics.js';
 import { newMatch, judge, applyJudgement, botChooseShot, validCueSpot, groupOf, remaining } from './pool-rules.js';
 import * as SND from './audio.js';
 
@@ -37,7 +37,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
 
   // ---------------------------------------------------------------- mesa
   const { L, W, R } = T;
-  const rail = 0.13, cushionW = 0.045;
+  const rail = 0.13, cushionW = CUSHION.w;
   const feltMat = TX.pbrMaterial(TX.felt('#0e6a3c', 512, 512), [4, 2], { normal: 1, normalScale: 0.15, roughness: 1 });
   const woodMat = TX.pbrMaterial(TX.woodGrain('#4a1f0c', 512, 256), [2, 1], { normal: 1.5, normalScale: 0.5, roughness: 0.62 });
   const cushionMat = new THREE.MeshStandardMaterial({ color: '#0b5a32', roughness: 0.9 });
@@ -93,15 +93,16 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     const m = flat(sh, cushionH, SURFACE_Y + cushionH, cushionMat);
     return m;
   }
-  const cg = 0.075, sg = 0.062;
+  // mesmas medidas da física (pool-physics.js): os bicos fecham em direção ao buraco
+  const { cornerGap: cg, sideGap: sg, cornerJaw: cj, sideJaw: sj } = CUSHION;
   for (const sz of [-1, 1]) {
-    addCushion(-L / 2 + cg, -sg, -L / 2 + cg - 0.022, -sg - 0.012, sz * 1, 'x');
-    addCushion(sg, L / 2 - cg, sg + 0.012, L / 2 - cg + 0.022, sz * 1, 'x');
+    addCushion(-L / 2 + cg, -sg, -L / 2 + cg - cj, -sg + sj, sz * 1, 'x');
+    addCushion(sg, L / 2 - cg, sg - sj, L / 2 - cg + cj, sz * 1, 'x');
   }
   for (const sx of [-1, 1]) {
     const sh = new THREE.Shape([
       [sx * L / 2, -W / 2 + cg], [sx * L / 2, W / 2 - cg],
-      [sx * (L / 2 + cushionW), W / 2 - cg + 0.022], [sx * (L / 2 + cushionW), -W / 2 + cg - 0.022]
+      [sx * (L / 2 + cushionW), W / 2 - cg + cj], [sx * (L / 2 + cushionW), -W / 2 + cg - cj]
     ].map(([u, v]) => new THREE.Vector2(u, v)));
     flat(sh, cushionH, SURFACE_Y + cushionH, cushionMat);
   }
@@ -127,16 +128,16 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     const body = flat(bodyS, 0.2, SURFACE_Y - 0.03, woodMat);
     body.receiveShadow = false;
   }
-  // pés
+  // pés (recuados: não podem ficar embaixo das caçapas do canto, senão aparecem dentro do buraco)
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, SURFACE_Y - 0.2, 0.16), woodMat);
-    leg.position.set(sx * (outerL / 2 - 0.22), (SURFACE_Y - 0.2) / 2, sz * (outerW / 2 - 0.22)); leg.castShadow = true; root.add(leg);
+    leg.position.set(sx * (outerL / 2 - 0.32), (SURFACE_Y - 0.2) / 2, sz * (outerW / 2 - 0.32)); leg.castShadow = true; root.add(leg);
   }
   // caçapas: boca com arremate de couro, parede escura e o saquinho de rede embaixo
-  const linerMat = new THREE.MeshStandardMaterial({ color: '#2a1d16', roughness: 0.9, side: THREE.DoubleSide });
+  const linerMat = new THREE.MeshStandardMaterial({ color: '#0c0806', roughness: 1, side: THREE.DoubleSide });
   const capMat = new THREE.MeshStandardMaterial({ color: '#1e1512', roughness: 0.45, metalness: 0.1 });
   const brassMat = new THREE.MeshStandardMaterial({ color: '#c9a04a', roughness: 0.35, metalness: 0.9 });
-  const netMat = new THREE.MeshStandardMaterial({ color: '#4a3020', roughness: 1, side: THREE.DoubleSide, map: (() => {
+  const netMat = new THREE.MeshStandardMaterial({ color: '#241710', roughness: 1, side: THREE.DoubleSide, map: (() => {
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
     g.fillStyle = '#6b4a30'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#1a0f08'; g.lineWidth = 6;
     for (let i = -64; i < 128; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 64, 64); g.stroke(); g.beginPath(); g.moveTo(i + 64, 0); g.lineTo(i, 64); g.stroke(); }

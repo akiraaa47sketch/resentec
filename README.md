@@ -8,7 +8,10 @@ balcão com cardápio, cozinha pra inventar drink, cantinho da TV com sofá, juk
   (fácil, médio ou difícil; ele simula as tacadas antes de jogar e usa efeito) ou treino livre.
   A física tem efeito de verdade: a bola desliza antes de rolar, então bater embaixo faz a branca
   voltar, em cima faz ela seguir, e o efeito lateral muda o rebote na tabela. A bola pode bater no
-  bico da caçapa e não entrar, e a saída espalha o triângulo direito.
+  bico da caçapa e não entrar, e a saída espalha o triângulo direito. As caçapas ficam encaixadas na
+  madeira, atrás da linha das tabelas, com boca de mesa oficial (2 bolas no canto, 2,25 no meio) e
+  bicos que fecham em direção ao buraco: bola torta ou forte demais bate no bico e volta, e bola
+  devagarinho que chega na beirada rola pra dentro.
 - **Mesa de truco**: Truco Paulista contra a turma do trutec, **Jailson**, **João** e **Thiago**,
   em 2 x 2 ou 1 x 1. As regras e os bots foram portados do trutec: manilha pela vira, melou,
   truco/seis/nove/doze, carta escondida (vai de costas e não vale nada), mão de 11 e mão de ferro.
