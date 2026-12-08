@@ -13,8 +13,8 @@ import { LIQUORS, MIXERS, SHAKER_MAX, COPAO_MAX, ingredient, newBottle, newMixer
 const SLOTS = 8;
 const KEY = 'resentec.inv';
 const REACH = 2.4;
-const HAND = new THREE.Vector3(0.17, -0.17, -0.38);
-const HELD_SCALE = 0.62; // na mão fica menorzinho pra não tampar a tela
+const HAND = new THREE.Vector3(0.18, -0.16, -0.42);
+const HELD_SCALE = 0.5; // na mão fica menorzinho pra não tampar a tela
 const MOUTH = new THREE.Vector3(0.035, -0.09, -0.2);
 
 export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
