@@ -14,7 +14,7 @@ function smokeTexture() {
   return t;
 }
 
-export function createFx({ scene, camera, renderer, toast, onBlackout, baseFov = () => 68 }) {
+export function createFx({ scene, camera, renderer, toast, onBlackout, baseFov = () => 68, mood = () => {} }) {
   scene.add(camera);
   const view = new THREE.Group();
   camera.add(view);
@@ -160,7 +160,7 @@ export function createFx({ scene, camera, renderer, toast, onBlackout, baseFov =
               const v = fwd.clone().multiplyScalar(0.35 + Math.random() * 0.3).add(new THREE.Vector3((Math.random() - 0.5) * 0.12, 0.05 + Math.random() * 0.1, (Math.random() - 0.5) * 0.12));
               spawnSmoke(wp.clone().addScaledVector(fwd, 0.12).add(new THREE.Vector3(0, -0.06, 0)), v, 0.05 + Math.random() * 0.04, 2.2 + Math.random(), 0.55);
             }
-            if (Math.random() < (current.kind === 'charuto' ? 0.3 : 0.12)) { SND.cough(0.55); toast('cof cof… 😮‍💨'); }
+            if (Math.random() < (current.kind === 'charuto' ? 0.3 : 0.12)) { SND.cough(0.55); mood('nervoso', 1.8); toast('cof cof… 😮‍💨'); }
           }
           if (k > 1.6) {
             drag = null;

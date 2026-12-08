@@ -319,3 +319,12 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; margin: 0 2px; 
 .pk-item small { font-size: 11px; color: #c9a98a; }
 .pk-foot { justify-content: space-between; align-items: center; margin-top: 12px; }
 .pk-free { font-size: 13px; color: #c9a98a; }
+
+/* expressões */
+#emotes { z-index: 40; }
+.panel.emotes { max-width: 720px; }
+.emotes .pk-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.em-item { padding: 8px 6px; }
+.em-item canvas { width: 72px; height: 72px; }
+#hud-face { display: block; margin: 8px 0 0 auto; width: 64px; height: 64px; pointer-events: auto; cursor: pointer;
+  filter: drop-shadow(0 2px 4px #000a); }

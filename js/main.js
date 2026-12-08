@@ -17,6 +17,8 @@ import * as SND from './audio.js';
 import { loadAvatarBase, createAvatar } from './avatar.js';
 import { loadPlayerLook, savePlayerLook } from './avatarOptions.js';
 import { createCustomizer } from './customizer.js';
+import { createEmotes } from './emotes.js';
+import { EXPRESSION_LABELS } from './avatarFace.js';
 import { createToonPass } from './toon.js';
 import { createGraphics } from './graphics.js';
 import { createInventory } from './inventory.js';
@@ -200,13 +202,13 @@ function hideWalkUi() {
   document.exitPointerLock && document.exitPointerLock();
   $('walk-hud').classList.add('hidden');
   $('touch-ui').classList.add('hidden');
-  $('hud-custom').classList.add('hidden'); $('hud-cam').classList.add('hidden');
+  $('hud-custom').classList.add('hidden'); $('hud-cam').classList.add('hidden'); $('hud-emote').classList.add('hidden');
   for (const k in keys) keys[k] = false;
 }
 function showWalkUi() {
   $('walk-hud').classList.remove('hidden');
   if (isTouch) $('touch-ui').classList.remove('hidden');
-  $('hud-custom').classList.remove('hidden'); $('hud-cam').classList.remove('hidden');
+  $('hud-custom').classList.remove('hidden'); $('hud-cam').classList.remove('hidden'); $('hud-emote').classList.remove('hidden');
   $('pause-hint').classList.toggle('hidden', isTouch || document.pointerLockElement === dom);
 }
 
@@ -310,6 +312,7 @@ let gfxReady = false;
 const fx = createFx({
   scene, camera, renderer, toast,
   baseFov: () => (gfxReady ? gfx.settings.fov : 68),
+  mood: (n, d) => me.setExpression(n, d),
   onBlackout() {
     if (state !== 'walk' && state !== 'seated') return;
     seated = null;
@@ -319,7 +322,7 @@ const fx = createFx({
   }
 });
 // inventário: o que você compra ou pega na cozinha vai pra barra lá embaixo
-const inv = createInventory({ scene, camera, fx, bar, toast, isInside: inside });
+const inv = createInventory({ scene, camera, fx, bar, toast, isInside: inside, mood: (n, d) => me.setExpression(n, d) });
 const barMenu = createBarMenu({
   wallet,
   canBuy: (it) => inv.hasRoom(fromMenu(it, MENU_CAT.get(it.id))),
@@ -327,6 +330,7 @@ const barMenu = createBarMenu({
   onBuy(it) {
     const item = fromMenu(it, MENU_CAT.get(it.id));
     inv.add(item);
+    me.setExpression('feliz', 2.2);
     toast(it.cigs ? `${it.name} foi pro inventário. Seleciona e aperta F pra acender.` : `${it.name} foi pro inventário. Seleciona e aperta F pra beber aos golinhos.`, 2400);
   },
   onClose: () => closeOverlay()
@@ -340,6 +344,13 @@ const juke = createJukebox({ jukebox: jukeboxIt, toast, getListener: () => playe
 let playerLook = loadPlayerLook();
 const me = createAvatar(playerLook, { seated: false });
 scene.add(me.group);
+// expressões: menu (X / 😀), retratinho no canto e a cara que muda com o porre
+const emotes = createEmotes({
+  getLook: () => me.look, getExpression: () => me.expression,
+  onPick: (n) => { me.setExpression(n, n ? 10 : 0.05); if (n) toast(`Fazendo cara de ${EXPRESSION_LABELS[n].toLowerCase()} ${thirdActive ? '' : '(V pra se ver)'}`, 1600); }
+});
+function openEmotes() { if (state === 'walk' || state === 'seated') openOverlay('panel', () => emotes.open(() => closeOverlay())); }
+let moodBase = null;
 let meYaw = Math.PI;
 const toon = createToonPass(renderer);
 // gráficos (sombras, resolução, TV, luz, reflexos...): aplica o que estava salvo
@@ -380,6 +391,8 @@ $('btn-custom').addEventListener('click', () => openCustomizer());
 $('hud-custom').addEventListener('click', () => openCustomizer());
 $('hud-cam').addEventListener('click', () => toggleThird());
 $('hud-gfx').addEventListener('click', () => openGraphics());
+$('hud-emote').addEventListener('click', () => openEmotes());
+$('hud-face').addEventListener('click', () => openEmotes());
 $('btn-gfx').addEventListener('click', () => openGraphics());
 
 // ---------------------------------------------------------------- input
@@ -397,9 +410,10 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'KeyO' && state !== 'custom') { const on = gfx.toggleOutline(); toast(on ? 'Contorno de desenho: ligado (O)' : 'Contorno de desenho: desligado (O)', 1500); }
   if (e.code === 'KeyG' && (state === 'walk' || state === 'seated' || state === 'intro')) openGraphics();
   if (e.code === 'KeyC' && (state === 'walk' || state === 'seated')) openCustomizer();
+  if (e.code === 'KeyX') { if (emotes.isOpen) emotes.close(); else openEmotes(); }
   if (e.code === 'Escape') {
     if (gfx.isOpen) { gfx.close(); return; }
-    if (state === 'panel') { tv.close(); juke.close(); inv.closePicker(); }
+    if (state === 'panel') { tv.close(); juke.close(); inv.closePicker(); emotes.close(); }
     else if (state === 'seated') standUp();
     else if (games[state] && games[state].active) games[state].exit();
   }
@@ -570,6 +584,11 @@ function frame() {
   if (state === 'intro') { me.group.position.set(player.pos.x, 0, player.pos.z - 0.6); me.group.rotation.y = Math.PI; me.setWalk(0); }
   me.group.visible = state === 'intro' || (thirdActive && (state === 'walk' || state === 'seated' || state === 'menu' || state === 'panel'));
   fx.setViewVisible(!(thirdActive && me.group.visible));
+  // porre muda a cara de base: alegrinho → contente, muito louco → tonto
+  const mb = fx.drunk > 7 ? 'tonto' : fx.drunk > 3.5 ? 'contente' : null;
+  if (mb !== moodBase) { moodBase = mb; me.setExpression(mb); }
+  me.tickExpression(t);
+  emotes.update();
   if (me.group.visible) me.update(t);
   // minigames (os inativos continuam animando: bolas caindo, cartas voando)
   for (const id in games) games[id].update(dt);
