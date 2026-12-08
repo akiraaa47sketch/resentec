@@ -401,7 +401,11 @@ document.addEventListener('keydown', (e) => {
     if (gfx.isOpen) { gfx.close(); return; }
     if (state === 'panel') { tv.close(); juke.close(); inv.closePicker(); }
     else if (state === 'seated') standUp();
-    else if (games[state] && games[state].active) games[state].exit();
+    // num minigame com o mouse preso (sinuca), o 1º Esc só solta o mouse; o 2º sai da mesa
+    else if (games[state] && games[state].active) {
+      if (document.pointerLockElement === dom || performance.now() - unlockedAt < 250) return;
+      games[state].exit();
+    }
   }
 });
 document.addEventListener('keyup', (e) => {
@@ -420,8 +424,10 @@ document.addEventListener('wheel', (e) => {
 dom.addEventListener('click', () => {
   if ((state === 'walk' || state === 'seated') && !isTouch && document.pointerLockElement !== dom) dom.requestPointerLock && dom.requestPointerLock();
 });
+let unlockedAt = 0;
 document.addEventListener('pointerlockchange', () => {
   const locked = document.pointerLockElement === dom;
+  if (!locked) unlockedAt = performance.now();
   $('pause-hint').classList.toggle('hidden', locked || (state !== 'walk' && state !== 'seated') || isTouch);
 });
 function look(dx, dy) {
