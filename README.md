@@ -2,7 +2,7 @@
 
 Um bar 3D em primeira pessoa (three.js, sem build), aconchegante (madeira, papel de parede,
 lâmpadas de filamento, varal de luzinhas, arandelas e velas nas mesas), com mesas pra sentar,
-balcão com cardápio, cantinho da TV com sofá, jukebox e um monte de jogo:
+balcão com cardápio, cozinha pra inventar drink, cantinho da TV com sofá, jukebox e um monte de jogo:
 
 - **Sinuca 3D** (mesa com caçapas de verdade, boca de couro e saquinho de rede): bola 8 contra o **Billy**
   (fácil, médio ou difícil; ele simula as tacadas antes de jogar e usa efeito) ou treino livre.
@@ -53,13 +53,47 @@ desliga (fica salvo).
 
 ### O balcão do Seu Zé
 Interagir no balcão abre um cardápio no estilo GTA VI. Ele tem cervejas, drinks, doses,
-bebidas sem álcool e uma tabacaria, e cada bebida tem um **teor**:
+bebidas sem álcool e uma tabacaria. O que você compra **vai pro inventário**, não desce na hora:
+seleciona o copo e bebe **aos golinhos** (cerveja tem uns 5 goles, drink 4, dose 1, litrão 10).
+Cada bebida tem um **teor**:
 - Quanto mais forte, mais o personagem fica chapado: a câmera balança, a visão fica dupla
-  e borrada e as cores mudam.
-- Absinto e o Mata-Leão do Seu Zé derrubam: você apaga e acorda no sofá.
-- Café e água cortam o porre, e ele também passa sozinho com o tempo.
+  e borrada e as cores mudam. O álcool sobe aos poucos, alguns segundos depois do gole.
+- Se passar do limite você apaga e acorda no sofá.
+- Café e água cortam o porre, e ele passa sozinho bem mais rápido do que antes
+  (do "quase apagando" até sóbrio dá mais ou menos um minuto).
 
-Cigarro, maço, palheiro e charuto: aperte **F** pra dar uma tragada.
+Cigarro, maço, palheiro e charuto também vão pro inventário: com eles na mão, **F** acende e
+cada **F** seguinte é uma tragada (o cigarro aceso fica na mão esquerda; **T** traga mesmo
+segurando outra coisa).
+
+### Inventário
+A barra com 8 espaços fica embaixo da tela e o item escolhido aparece na sua mão.
+- **1–8** ou a **rodinha** escolhem o espaço.
+- **F** (ou clique) usa: um gole do copo/garrafa, uma tragada, ou **segura** pra bater a coqueteleira.
+- **Q** larga o item onde você está olhando: em cima do balcão, das mesas, da bancada da cozinha,
+  da mesa de centro... ou no chão. Fica lá (salvo no navegador) até você voltar pra pegar.
+- **E** num item largado pega ele, ou faz a combinação com o que está na sua mão
+  (despejar a garrafa na coqueteleira, servir a coqueteleira no copão). **Shift+E** sempre pega.
+
+### A cozinha (drink miserável 🤤)
+Fica atrás da parede do balcão: é a porta vaivém com a plaquinha COZINHA (ela abre sozinha
+quando você chega perto). Lá tem:
+- **Adega do Seu Zé**: pinga, corote, vodka barata, rum, gin de posto, tequila genérica, conhaque
+  de alcatrão, whisky paraguaio, steinhaeger, absinto, catuaba, Sangue de Boi, licor de menta e
+  cerveja quente. Cada garrafa tem 10 doses.
+- **Geladeira**: groselha, refri sem gás, guaraná genérico, leite condensado, suco de uva,
+  energético de 2 reais, limão, leite de saquinho, ovo cru, molho de pimenta, café requentado e
+  água da torneira.
+- **Bancada do meio** com coqueteleiras e a pilha de copão, **pia** (esvazia o que está na mão,
+  ou você bebe água da torneira), **lixeira**, fogão, calendário de borracharia e uma fluorescente
+  que pisca.
+
+Como fazer o drink: pega a garrafa na adega, olha pra coqueteleira em cima da bancada e aperta
+**E** (cada E é uma dose, até 8). Põe a mistura do mesmo jeito. Pega a coqueteleira, **segura F**
+pra remexer e depois olha pro copão e aperta **E** pra servir. O drink ganha um nome
+(*Rabo de Sogra*, *Suor de Pedreiro*, *Mata-Rato*, *Caipirinha de Pobre*...) e uma nota de
+**miserabilidade** de 0 a 5 🤤. Misturar destilados, colocar ovo cru, leite com limão, não
+bater direito ou servir só álcool deixa tudo mais miserável. Aí é beber aos golinhos.
 
 ### TV
 A TV fica no cantinho do fundo, à esquerda (perto da sinuca), com sofá Chesterfield, poltrona,
@@ -91,15 +125,19 @@ O volume baixa conforme você se afasta. Também tem a "música da casa" (bossa 
 |---|---|
 | `W A S D` / setas | andar (`Shift` corre) |
 | mouse | olhar (clique na tela pra travar o mouse) |
-| `E` | interagir: jogos, cadeiras, sofá, balcão, TV, jukebox. Sentado, `E` levanta |
-| `F` | dar uma tragada (se tiver comprado cigarro) |
+| `E` | interagir: jogos, cadeiras, sofá, balcão, TV, jukebox, cozinha, itens largados. Sentado, `E` levanta |
+| `F` / clique | usar o item da mão (gole, tragada; segurar bate a coqueteleira) |
+| `1`–`8` / rodinha | escolher item do inventário |
+| `Q` | largar / guardar o item (bancada, mesa ou chão) |
+| `Shift`+`E` | pegar o item largado (sem combinar) |
+| `T` | tragar o cigarro aceso |
 | `V` | câmera em 1ª / 3ª pessoa |
 | `C` | personalizar o personagem |
 | `O` | liga/desliga o contorno de desenho |
 | `G` | menu de gráficos |
 | `Esc` | sair do jogo / levantar |
 
-No celular aparecem o joystick e os botões **E** e **F**.
+No celular aparecem o joystick e os botões **E**, **F** e **Q**; toque nos espaços da barra pra escolher o item.
 
 Na sinuca: mire com o mouse, **segure o clique e puxe o mouse pra trás** pra dar força e solte pra
 tacar (ou segure `Espaço` pra força automática). O efeito se escolhe clicando na bolinha branca do
@@ -117,7 +155,7 @@ Depois é só abrir `http://localhost:3000` (ou a porta que aparecer).
 A transmissão de tela precisa de `localhost` ou `https`.
 
 Atalhos pra testar direto: `?go=pool`, `truco`, `chess`, `checkers`, `domino`, `pingpong`,
-`menu`, `tv`, `jukebox`, `sofa` ou `custom`. Dá pra somar `&drunk=8` pra chegar chapado e `&third=1`
+`menu`, `tv`, `jukebox`, `sofa` ou `custom`. Dá pra somar `&drunk=8` pra chegar chapado, `&cigs=20` pra ganhar um maço e `&third=1`
 pra começar em 3ª pessoa. `&noline` desliga o contorno.
 
 ## Estrutura
@@ -126,9 +164,12 @@ pra começar em 3ª pessoa. `&noline` desliga o contorno.
 index.html, css/style.css
 js/main.js              caminhada, sentar, interações, loop
 js/bar.js               o cenário (balcão, luzes, mesas, cantinho da TV, jukebox, NPCs)
+js/kitchen.js           a cozinha (adega, geladeira, pia, bancada, porta vaivém)
+js/items.js             bebidas, misturas, modelos dos itens e a química do drink miserável
+js/inventory.js         inventário: barra, item na mão, beber/despejar/bater/servir, largar e pegar
 js/graphics.js          menu de gráficos (sombras, resolução, TV, iluminação, reflexos...)
 js/barmenu.js           cardápio estilo GTA VI
-js/fx.js                porre (câmera, visão dupla, apagão) e cigarro na mão
+js/fx.js                porre (absorção, câmera, visão dupla, apagão) e cigarro aceso na mão
 js/tv.js                TV com transmissão de tela (getDisplayMedia)
 js/jukebox.js           jukebox com SoundCloud
 js/wallet.js            dinheiro do jogador

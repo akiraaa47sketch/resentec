@@ -48,7 +48,7 @@ export const CATALOG = [
   ] }
 ];
 
-export function createBarMenu({ wallet, onBuy, onClose }) {
+export function createBarMenu({ wallet, onBuy, onClose, canBuy = () => true, onFull = () => {} }) {
   const el = document.getElementById('bar-menu');
   const tabsEl = el.querySelector('.gm-tabs');
   const listEl = el.querySelector('.gm-list');
@@ -83,7 +83,7 @@ export function createBarMenu({ wallet, onBuy, onClose }) {
       <div class="gm-ddesc">${it.desc}</div>
       ${teor !== null ? `<div class="gm-stat"><span>TEOR</span><div class="gm-bar">${segs}</div></div>
       <div class="gm-warn">${teor >= 7 ? '⚠ VAI FICAR CHAPADÃO' : teor >= 4 ? 'BATE FORTE' : teor > 0 ? 'DE BOA' : teor < 0 ? 'CORTA O PORRE' : 'ZERO ÁLCOOL'}</div>` :
-        `<div class="gm-stat"><span>QTD</span><b>${it.cigs} un.</b></div><div class="gm-warn">aperte F pra dar uma tragada</div>`}
+        `<div class="gm-stat"><span>QTD</span><b>${it.cigs} un.</b></div><div class="gm-warn">vai pro inventário · F pra acender</div>`}
       <div class="gm-price">R$ ${it.price}</div>`;
     moneyEl.textContent = `R$ ${wallet.money}`;
     const on = listEl.children[idx];
@@ -92,6 +92,7 @@ export function createBarMenu({ wallet, onBuy, onClose }) {
 
   function buy() {
     const it = CATALOG[cat].items[idx];
+    if (!canBuy(it)) { SND.play('err', 0.5); onFull(it); return; }
     if (!wallet.spend(it.price)) { SND.play('err', 0.5); el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 400); return; }
     SND.play('ok', 0.5);
     onBuy(it);

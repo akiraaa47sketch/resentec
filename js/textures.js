@@ -407,6 +407,32 @@ export function checker(w = 512, h = 512, n = 8) {
   });
 }
 
+// ---------------------------------------------------------------- azulejo de cozinha (branco com florzinha azul, tipo vó)
+export function azulejo(w = 256, h = 256, n = 4, ink = '#2c5aa0') {
+  const noise = makeNoise();
+  const s = 1 / n, spx = s * w;
+  const BASE = [238, 234, 222], INK = hexRgb(ink), GROUT = [170, 160, 140];
+  return paint(w, h, (u, v) => {
+    const i = Math.floor(u / s), j = Math.floor(v / s);
+    const lu = (u - i * s) / s - 0.5, lv = (v - j * s) / s - 0.5;
+    const e = (0.5 - Math.max(Math.abs(lu), Math.abs(lv))) * spx;
+    if (e < 1.2) return [GROUT[0], GROUT[1], GROUT[2], 0.05, 0.9];
+    let c = BASE;
+    const r = Math.hypot(lu, lv), a = Math.atan2(lv, lu);
+    const petal = 0.2 + 0.12 * Math.cos(a * 4);
+    if (r < petal && r > 0.05) c = mixc(BASE, INK, 0.85);
+    if (r < 0.04) c = [230, 190, 60];
+    // cantinhos: um quarto de círculo azul que fecha o desenho com o vizinho
+    const cr = Math.hypot(Math.abs(lu) - 0.5, Math.abs(lv) - 0.5);
+    if (cr < 0.17 && cr > 0.11) c = mixc(BASE, INK, 0.8);
+    if (Math.abs(Math.abs(lu) - Math.abs(lv)) < 0.025 && r > 0.26 && r < 0.42) c = mixc(BASE, INK, 0.6);
+    if (fbm(noise, u, v, 6, 2) > 0.68) c = mul(c, 0.95);
+    const diag = (lu + lv + 1) * 0.5;
+    if (diag > 0.12 && diag < 0.2) c = mixc(c, [255, 255, 255], 0.35);
+    return [c[0], c[1], c[2], 0.9, 0.25];
+  });
+}
+
 // ---------------------------------------------------------------- teto de lata estampada (relevo desenhado com traço)
 export function tinCeiling(base = '#6b5644', w = 256, h = 256) {
   const B = hexRgb(base);

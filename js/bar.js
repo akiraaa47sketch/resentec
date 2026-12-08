@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 import { buildPerson } from './people.js';
 import { roundedBox, collector, lathe, smoothProfile } from './geo.js';
+import { buildKitchen } from './kitchen.js';
 
 export const ROOM = { minX: -12, maxX: 12, minZ: -6, maxZ: 10, h: 3.6 };
 export const POOL_POS = new THREE.Vector3(-7.4, 0, 0.6);
@@ -15,6 +16,15 @@ export const DOMINO_POS = new THREE.Vector3(-2.4, 0, 6.9);
 export const GAME_TABLE_Y = 0.74;
 export const TV_POS = new THREE.Vector3(ROOM.minX + 0.08, 1.62, -3.7);   // cantinho da TV (noroeste)
 export const TRUCO_TABLE = { r: 0.78, topY: 0.76, seatR: 1.02 };
+// cozinha: sala atrás da parede do fundo, entrando por uma porta vaivém
+export const DOOR = { x0: 5.4, x1: 6.6, h: 2.35 };
+export const KITCHEN = { minX: 2.6, maxX: 10.4, minZ: -10.4, maxZ: ROOM.minZ, h: 3.0 };
+// o jogador (e a câmera em 3ª pessoa) pode estar aqui?
+export function inside(x, z, m = 0) {
+  if (x > ROOM.minX + m && x < ROOM.maxX - m && z > ROOM.minZ + m && z < ROOM.maxZ - m) return true;
+  if (x > KITCHEN.minX + m && x < KITCHEN.maxX - m && z > KITCHEN.minZ + m && z <= KITCHEN.maxZ) return true;
+  return x > DOOR.x0 + m && x < DOOR.x1 - m && z > ROOM.minZ - 0.4 && z < ROOM.minZ + 0.4;
+}
 
 function std(opts) { return new THREE.MeshStandardMaterial(opts); }
 function mesh(geo, material, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, cast = true, recv = true } = {}) {
@@ -37,6 +47,8 @@ export function buildBar(scene) {
   // luzes: { light, tier } — tier 1 sempre acesa, 2 a partir de "média", 3 só em "alta"
   const lights = [];
   const addLight = (l, tier = 1) => { lights.push({ light: l, tier }); scene.add(l); if (l.target) scene.add(l.target); return l; };
+  // superfícies onde dá pra largar item: { minX,maxX,minZ,maxZ,y } ou { x,z,r,y }
+  const surfaces = [];
   let mirror = null; // espelho atrás do balcão (o menu de gráficos troca por um reflexo de verdade)
 
   // ---------------------------------------------------------------- materiais
@@ -82,27 +94,39 @@ export function buildBar(scene) {
   scene.add(chk);
 
   const wallDefs = [
-    { w: W, x: 0, z: ROOM.minZ, ry: 0, mat: M.brick },             // norte (balcão)
-    { w: W, x: 0, z: ROOM.maxZ, ry: Math.PI, mat: 'paper' },     // sul (entrada)
-    { w: D, x: ROOM.minX, z: CZ, ry: Math.PI / 2, mat: 'paper' }, // oeste (sinuca)
-    { w: D, x: ROOM.maxX, z: CZ, ry: -Math.PI / 2, mat: 'paper' } // leste (truco)
+    { w: W, x: 0, z: ROOM.minZ, ry: 0, mat: M.brick, tile: [3.2, 1.6], door: DOOR }, // norte (balcão) com a porta da cozinha
+    { w: W, x: 0, z: ROOM.maxZ, ry: Math.PI, mat: M.wallpaper, tile: [1.7, 1.7] },   // sul (entrada)
+    { w: D, x: ROOM.minX, z: CZ, ry: Math.PI / 2, mat: M.wallpaper, tile: [1.7, 1.7] }, // oeste (sinuca)
+    { w: D, x: ROOM.maxX, z: CZ, ry: -Math.PI / 2, mat: M.wallpaper, tile: [1.7, 1.7] } // leste (truco)
   ];
-  const paperFor = (w) => {
-    const m = M.wallpaper.clone();
-    m.map = M.wallpaper.map.clone(); m.map.repeat.set(w / 1.7, (H - 1.1) / 1.7); m.map.needsUpdate = true;
-    if (M.wallpaper.roughnessMap) { m.roughnessMap = M.wallpaper.roughnessMap.clone(); m.roughnessMap.repeat.copy(m.map.repeat); }
+  // material com a textura repetida na medida do pedaço de parede (não estica)
+  const tiled = (base, w, h, tw, th) => {
+    const m = base.clone();
+    for (const k of ['map', 'normalMap', 'roughnessMap']) if (base[k]) { m[k] = base[k].clone(); m[k].repeat.set(w / tw, h / th); m[k].needsUpdate = true; }
     return m;
   };
   for (const wd of wallDefs) {
-    if (wd.mat === 'paper') wd.mat = paperFor(wd.w);
     const n = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), wd.ry);
-    const at = (off, y) => ({ x: wd.x + n.x * off, y, z: wd.z + n.z * off, ry: wd.ry });
-    scene.add(mesh(new THREE.PlaneGeometry(wd.w, H - 1.1), wd.mat, { ...at(0, 1.1 + (H - 1.1) / 2), cast: false }));
-    const wMat = M.wainscot.clone(); wMat.map = M.wainscot.map.clone(); wMat.map.repeat.set(wd.w / 2.4, 1); wMat.normalMap = M.wainscot.normalMap.clone(); wMat.normalMap.repeat.set(wd.w / 2.4, 1); wMat.roughnessMap = null;
-    scene.add(mesh(new THREE.PlaneGeometry(wd.w, 1.1), wMat, { ...at(0.01, 0.55), cast: false }));
-    scene.add(mesh(rb(wd.w, 0.07, 0.06, 0.02), M.darkWood, { ...at(0.03, 1.12), cast: false }));   // cimalha do lambri
-    scene.add(mesh(rb(wd.w, 0.13, 0.03, 0.01), M.darkWood, { ...at(0.02, 0.065), cast: false }));  // rodapé
-    scene.add(mesh(rb(wd.w, 0.1, 0.1, 0.04), M.darkWood, { ...at(0.03, H - 0.05), cast: false }));  // moldura do teto
+    const t = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), wd.ry);
+    // pedaços ao longo da parede (u = posição ao longo dela, a partir do centro)
+    const at = (u, off, y) => ({ x: wd.x + t.x * u + n.x * off, y, z: wd.z + t.z * u + n.z * off, ry: wd.ry });
+    let spans = [[-wd.w / 2, wd.w / 2]];
+    if (wd.door) {
+      const u0 = (wd.door.x0 - wd.x) * t.x, u1 = (wd.door.x1 - wd.x) * t.x;
+      spans = [[-wd.w / 2, Math.min(u0, u1)], [Math.max(u0, u1), wd.w / 2]];
+      // verga em cima da porta
+      const lw = Math.abs(u1 - u0), lh = H - wd.door.h, lu = (u0 + u1) / 2;
+      scene.add(mesh(new THREE.PlaneGeometry(lw, lh), tiled(wd.mat, lw, lh, ...wd.tile), { ...at(lu, 0, wd.door.h + lh / 2), cast: false }));
+      scene.add(mesh(rb(lw, 0.1, 0.1, 0.04), M.darkWood, { ...at(lu, 0.03, H - 0.05), cast: false }));
+    }
+    for (const [ua, ub] of spans) {
+      const w = ub - ua, u = (ua + ub) / 2;
+      scene.add(mesh(new THREE.PlaneGeometry(w, H - 1.1), tiled(wd.mat, w, H - 1.1, ...wd.tile), { ...at(u, 0, 1.1 + (H - 1.1) / 2), cast: false }));
+      scene.add(mesh(new THREE.PlaneGeometry(w, 1.1), tiled(M.wainscot, w, 1.1, 2.4, 1.1), { ...at(u, 0.01, 0.55), cast: false }));
+      scene.add(mesh(rb(w, 0.07, 0.06, 0.02), M.darkWood, { ...at(u, 0.03, 1.12), cast: false }));   // cimalha do lambri
+      scene.add(mesh(rb(w, 0.13, 0.03, 0.01), M.darkWood, { ...at(u, 0.02, 0.065), cast: false }));  // rodapé
+      scene.add(mesh(rb(w, 0.1, 0.1, 0.04), M.darkWood, { ...at(u, 0.03, H - 0.05), cast: false }));  // moldura do teto
+    }
   }
 
   scene.add(mesh(new THREE.PlaneGeometry(W, D), M.ceiling, { y: H, z: CZ, cast: false, rx: Math.PI / 2 }));
@@ -210,10 +234,13 @@ export function buildBar(scene) {
     for (let i = 0; i < 6; i++) scene.add(mesh(rb(0.03, 0.06, 0.14, 0.01), brass, { x: counterX - counterW / 2 + 0.4 + i * (counterW - 0.8) / 5, y: 0.2, z: counterZ + 0.37, cast: false }));
   }
   addBox(counterX, counterZ, counterW + 0.2, 0.9);
+  surfaces.push({ minX: counterX - counterW / 2 - 0.07, maxX: counterX + counterW / 2 + 0.07, minZ: counterZ - 0.36, maxZ: counterZ + 0.44, y: 1.075 });
   // fechamento do balcão até a parede (lado leste)
   scene.add(mesh(rb(0.6, 1.0, 1.3, 0.03), M.counterFront, { x: counterX + counterW / 2 - 0.3, y: 0.5, z: -5.3 }));
   scene.add(mesh(rb(0.68, 0.07, 1.36, 0.03), woodTop, { x: counterX + counterW / 2 - 0.3, y: 1.04, z: -5.3 }));
   addBox(counterX + counterW / 2 - 0.3, -5.3, 0.7, 1.4);
+  surfaces.push({ minX: counterX + counterW / 2 - 0.64, maxX: counterX + counterW / 2 + 0.04, minZ: -5.98, maxZ: -4.62, y: 1.075 });
+  surfaces.push({ minX: counterX - 0.3 - 3.25, maxX: counterX - 0.3 + 3.25, minZ: ROOM.minZ + 0.01, maxZ: ROOM.minZ + 0.43, y: 0.945 });
   // armário de trás (back bar)
   scene.add(mesh(rb(6.4, 0.9, 0.36, 0.02), M.counterFront, { x: counterX - 0.3, y: 0.45, z: ROOM.minZ + 0.2 }));
   scene.add(mesh(rb(6.5, 0.05, 0.42, 0.015), woodTop, { x: counterX - 0.3, y: 0.92, z: ROOM.minZ + 0.22 }));
@@ -451,6 +478,7 @@ export function buildBar(scene) {
     g.position.set(0.3, 0, 0.6);
     scene.add(g);
     addBox(0.3, 0.6, 0.6, 0.6);
+    surfaces.push({ x: 0.3, z: 0.6, r: 0.37, y: 1.072 });
   }
 
   // ---------------------------------------------------------------- cadeira de bistrô (modelo único, clonado)
@@ -714,6 +742,7 @@ export function buildBar(scene) {
     scene.add(g);
     candle(x - 0.06, 0.762, z - 0.13, true);
     addBox(x, z, r * 1.6, r * 1.6);
+    surfaces.push({ x, z, r: r - 0.03, y: 0.762 });
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + Math.PI / 4;
       const d = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
@@ -776,6 +805,7 @@ export function buildBar(scene) {
     rg.position.set(ROOM.minX + 0.27, 0, LZ);
     scene.add(rg);
     addBox(ROOM.minX + 0.27, LZ, 0.5, 1.95);
+    surfaces.push({ minX: ROOM.minX + 0.05, maxX: ROOM.minX + 0.5, minZ: LZ - 0.25, maxZ: LZ + 0.35, y: 0.655 });
     // vasinho em cima do aparador
     potPlant(ROOM.minX + 0.27, 0.655, LZ + 0.1, 0.45, false);
   }
@@ -879,6 +909,7 @@ export function buildBar(scene) {
     scene.add(ctg);
     candle(ctX + 0.05, 0.443, LZ + 0.02, false);
     addBox(ctX, LZ, 0.68, 1.12);
+    surfaces.push({ minX: ctX - 0.3, maxX: ctX + 0.3, minZ: LZ - 0.5, maxZ: LZ + 0.5, y: 0.4425 });
 
     // luminária de chão (atrás do sofá, canto da leitura)
     const lampAt = (x, z, h, shadeR, tier, intensity) => {
@@ -912,6 +943,7 @@ export function buildBar(scene) {
       pl.position.set(sofaX - 0.05, 0.92, LZ + 1.48);
       addLight(pl, 2);
       addBox(sofaX - 0.05, LZ + 1.48, 0.48, 0.48);
+      surfaces.push({ x: sofaX - 0.05, z: LZ + 1.48, r: 0.22, y: 0.578 });
     }
 
     // tapete persa embaixo de tudo
@@ -1071,5 +1103,11 @@ export function buildBar(scene) {
   addBox(PING_POS.x, PING_POS.z, 2.85, 1.6);
   interactables.push({ id: 'pingpong', pos: PING_POS.clone().setY(0.8), radius: 2.3, label: 'E — jogar ping pong com o Juninho', box: { hx: 1.4, hz: 0.78 } });
 
-  return { colliders, interactables, updaters, crew, seatCrew, chairPos, trucoTable, bartender, billy, seats, tv, gameNpcs, lights, mirror };
+  // ---------------------------------------------------------------- cozinha (atrás da parede do balcão)
+  const kitchen = buildKitchen(scene, { K: KITCHEN, DOOR, ROOM, M, mesh, std, addBox, addLight, interactables, updaters, surfaces, bulbMat, addHalo });
+  // paredes da cozinha que o jogador não atravessa: a parede do bar dos dois lados da porta
+  colliders.push({ minX: KITCHEN.minX - 1, maxX: DOOR.x0, minZ: ROOM.minZ - 0.3, maxZ: ROOM.minZ + 0.02 });
+  colliders.push({ minX: DOOR.x1, maxX: KITCHEN.maxX + 1, minZ: ROOM.minZ - 0.3, maxZ: ROOM.minZ + 0.02 });
+
+  return { colliders, interactables, updaters, crew, seatCrew, chairPos, trucoTable, bartender, billy, seats, tv, gameNpcs, lights, mirror, surfaces, kitchen };
 }

@@ -1,7 +1,7 @@
 // RESENTEC — o bar. Caminhada em primeira pessoa, mesas pra sentar, balcão com
 // cardápio, TV, jukebox e os minigames (sinuca, truco, xadrez, damas, dominó, ping pong).
 import * as THREE from 'three';
-import { buildBar, ROOM, POOL_POS, TRUCO_POS, PING_POS, CHESS_POS, CHECKERS_POS, DOMINO_POS, GAME_TABLE_Y } from './bar.js';
+import { buildBar, ROOM, KITCHEN, DOOR, inside, POOL_POS, TRUCO_POS, PING_POS, CHESS_POS, CHECKERS_POS, DOMINO_POS, GAME_TABLE_Y } from './bar.js';
 import { createPool } from './pool.js';
 import { createTruco } from './truco/game.js';
 import { createChess } from './games/chess.js';
@@ -19,6 +19,8 @@ import { loadPlayerLook, savePlayerLook } from './avatarOptions.js';
 import { createCustomizer } from './customizer.js';
 import { createToonPass } from './toon.js';
 import { createGraphics } from './graphics.js';
+import { createInventory } from './inventory.js';
+import { fromMenu } from './items.js';
 
 const app = document.getElementById('app');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -117,7 +119,8 @@ function thirdCamera() {
   const p = new THREE.Vector3();
   for (let i = 0; i < 12; i++) {
     p.copy(pivot).addScaledVector(fwd, -d).addScaledVector(right, 0.5 * d / camDist);
-    if (p.x > ROOM.minX + 0.2 && p.x < ROOM.maxX - 0.2 && p.z > ROOM.minZ + 0.2 && p.z < ROOM.maxZ - 0.2 && p.y > 0.25 && p.y < ROOM.h - 0.15) break;
+    const ceil = p.z < ROOM.minZ ? KITCHEN.h : ROOM.h;
+    if (inside(p.x, p.z, 0.2) && p.y > 0.25 && p.y < ceil - 0.15) break;
     d *= 0.82;
   }
   if (d < 1.3) return false; // sem espaço atrás (parede): fica em 1ª pessoa
@@ -126,8 +129,14 @@ function thirdCamera() {
 }
 
 function collide(p) {
-  p.x = Math.max(ROOM.minX + RADIUS, Math.min(ROOM.maxX - RADIUS, p.x));
-  p.z = Math.max(ROOM.minZ + RADIUS, Math.min(ROOM.maxZ - RADIUS, p.z));
+  if (p.z < ROOM.minZ) { // na cozinha (ou passando pela porta)
+    p.x = Math.max(KITCHEN.minX + RADIUS, Math.min(KITCHEN.maxX - RADIUS, p.x));
+    p.z = Math.max(KITCHEN.minZ + RADIUS, p.z);
+  } else {
+    p.x = Math.max(ROOM.minX + RADIUS, Math.min(ROOM.maxX - RADIUS, p.x));
+    p.z = Math.min(ROOM.maxZ - RADIUS, p.z);
+    if (p.x < DOOR.x0 || p.x > DOOR.x1) p.z = Math.max(ROOM.minZ + RADIUS, p.z);
+  }
   for (const b of bar.colliders) {
     const cx = Math.max(b.minX, Math.min(b.maxX, p.x));
     const cz = Math.max(b.minZ, Math.min(b.maxZ, p.z));
@@ -194,11 +203,15 @@ function showWalkUi() {
   $('pause-hint').classList.toggle('hidden', isTouch || document.pointerLockElement === dom);
 }
 
-function interact() {
+function interact(shift = false) {
   if (state !== 'walk' && state !== 'seated') return;
+  // item largado na mira tem prioridade (pegar / despejar / servir)
+  if (inv.target) { inv.interactWorld(inv.target, shift); return; }
   if (!focus) { if (seated) standUp(); return; }
   SND.play('click', 0.6);
   const id = focus.id;
+  if (id === 'shelf' || id === 'fridge') { openOverlay('panel', () => inv.openPicker(id, () => closeOverlay())); return; }
+  if (inv.station(id)) return;
   if (games[id]) startMinigame(id);
   else if (id === 'seat') sitDown(focus.seat);
   else if (id === 'bar') openOverlay('menu', () => barMenu.show());
@@ -234,7 +247,7 @@ function sitDown(seat) {
   me.setPose('sit', { seatY: Math.max(0.42, seat.eye - 0.68), table: null });
   me.group.position.set(seat.pos.x, 0, seat.pos.z);
   me.group.rotation.y = seat.yaw + Math.PI;
-  toast(isTouch ? 'Sentou. Toque em E pra levantar.' : 'Sentou. E (sem nada na mira) ou Esc pra levantar · F fuma', 2600);
+  toast(isTouch ? 'Sentou. Toque em E pra levantar.' : 'Sentou. E (sem nada na mira) ou Esc pra levantar · F usa o item da mão', 2600);
 }
 function standUp() {
   if (!seated) return;
@@ -286,8 +299,10 @@ const STAND = {
 };
 
 // ---------------------------------------------------------------- balcão, efeitos, TV, jukebox
+let gfxReady = false;
 const fx = createFx({
   scene, camera, renderer, toast,
+  baseFov: () => (gfxReady ? gfx.settings.fov : 68),
   onBlackout() {
     if (state !== 'walk' && state !== 'seated') return;
     seated = null;
@@ -296,11 +311,16 @@ const fx = createFx({
     sitDown(s);
   }
 });
+// inventário: o que você compra ou pega na cozinha vai pra barra lá embaixo
+const inv = createInventory({ scene, camera, fx, bar, toast, isInside: inside });
 const barMenu = createBarMenu({
   wallet,
+  canBuy: (it) => inv.hasRoom(fromMenu(it, MENU_CAT.get(it.id))),
+  onFull: () => toast('Inventário cheio! Larga alguma coisa (Q) antes de comprar.'),
   onBuy(it) {
-    if (it.cigs) fx.addCigs(it.cigs, it.kind || 'cigarro');
-    else fx.drink(it, MENU_CAT.get(it.id));
+    const item = fromMenu(it, MENU_CAT.get(it.id));
+    inv.add(item);
+    toast(it.cigs ? `${it.name} foi pro inventário. Seleciona e aperta F pra acender.` : `${it.name} foi pro inventário. Seleciona e aperta F pra beber aos golinhos.`, 2400);
   },
   onClose: () => closeOverlay()
 });
@@ -317,6 +337,7 @@ let meYaw = Math.PI;
 const toon = createToonPass(renderer);
 // gráficos (sombras, resolução, TV, luz, reflexos...): aplica o que estava salvo
 const gfx = createGraphics({ renderer, scene, camera, bar, toon, tv, toast });
+gfxReady = true;
 function openGraphics() {
   if (state === 'custom' || gfx.isOpen) return;
   if (state === 'walk' || state === 'seated') openOverlay('panel', () => gfx.open(() => closeOverlay()));
@@ -359,20 +380,35 @@ document.addEventListener('keydown', (e) => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   keys[e.code] = true;
   if (e.repeat) return;
-  if (e.code === 'KeyE') interact();
-  if (e.code === 'KeyF' && (state === 'walk' || state === 'seated')) fx.drag();
+  const walking = state === 'walk' || state === 'seated';
+  if (e.code === 'KeyE') interact(e.shiftKey);
+  if (e.code === 'KeyF' && walking) inv.useDown();
+  if (e.code === 'KeyQ' && walking) inv.drop();
+  if (e.code === 'KeyT' && walking && fx.smoking) fx.drag();
+  if (walking && /^Digit[1-8]$/.test(e.code)) inv.select(Number(e.code.slice(5)) - 1);
   if (e.code === 'KeyV') toggleThird();
   if (e.code === 'KeyO' && state !== 'custom') { const on = gfx.toggleOutline(); toast(on ? 'Contorno de desenho: ligado (O)' : 'Contorno de desenho: desligado (O)', 1500); }
   if (e.code === 'KeyG' && (state === 'walk' || state === 'seated' || state === 'intro')) openGraphics();
   if (e.code === 'KeyC' && (state === 'walk' || state === 'seated')) openCustomizer();
   if (e.code === 'Escape') {
     if (gfx.isOpen) { gfx.close(); return; }
-    if (state === 'panel') { tv.close(); juke.close(); }
+    if (state === 'panel') { tv.close(); juke.close(); inv.closePicker(); }
     else if (state === 'seated') standUp();
     else if (games[state] && games[state].active) games[state].exit();
   }
 });
-document.addEventListener('keyup', (e) => { keys[e.code] = false; });
+document.addEventListener('keyup', (e) => {
+  keys[e.code] = false;
+  if (e.code === 'KeyF') inv.useUp();
+});
+// clique (com o mouse preso) usa o item; rodinha troca
+dom.addEventListener('mousedown', (e) => {
+  if (e.button === 0 && (state === 'walk' || state === 'seated') && document.pointerLockElement === dom) inv.useDown();
+});
+document.addEventListener('mouseup', (e) => { if (e.button === 0) inv.useUp(); });
+document.addEventListener('wheel', (e) => {
+  if ((state === 'walk' || state === 'seated') && Math.abs(e.deltaY) > 2) inv.scroll(e.deltaY);
+}, { passive: true });
 
 dom.addEventListener('click', () => {
   if ((state === 'walk' || state === 'seated') && !isTouch && document.pointerLockElement !== dom) dom.requestPointerLock && dom.requestPointerLock();
@@ -420,7 +456,10 @@ if (isTouch) {
   });
   dom.addEventListener('pointerup', (e) => { if (e.pointerId === lookId) lookId = null; });
   $('touch-act').addEventListener('click', () => interact());
-  $('touch-smoke').addEventListener('click', () => fx.drag());
+  $('touch-smoke').addEventListener('pointerdown', () => inv.useDown());
+  $('touch-smoke').addEventListener('pointerup', () => inv.useUp());
+  $('touch-smoke').addEventListener('pointercancel', () => inv.useUp());
+  $('touch-drop').addEventListener('click', () => inv.drop());
 }
 
 // ---------------------------------------------------------------- tela inicial
@@ -434,7 +473,7 @@ function enterBar() {
 }
 $('btn-enter').addEventListener('click', () => {
   enterBar();
-  toast((playerLook.name ? `Fala, ${playerLook.name}! ` : '') + 'Bem-vindo ao Resentec! Balcão no fundo, sinuca e TV à esquerda, truco e jukebox à direita, jogos de mesa e ping pong aqui na entrada.', 4500);
+  toast((playerLook.name ? `Fala, ${playerLook.name}! ` : '') + 'Bem-vindo ao Resentec! Balcão no fundo (a cozinha é pela porta vaivém), sinuca e TV à esquerda, truco e jukebox à direita, jogos de mesa e ping pong aqui na entrada.', 5000);
 });
 
 window.addEventListener('resize', () => {
@@ -506,9 +545,12 @@ function frame() {
     camera.quaternion.slerpQuaternions(leaveFrom.quat, goalQ, e);
     if (k >= 1) { state = 'walk'; walkCamera(); showWalkUi(); }
   }
+  bar.kitchen.updateDoor(player.pos, dt);
+  inv.update(dt, t, { enabled: state === 'walk' || state === 'seated' });
   if (state === 'walk' || state === 'seated') {
     focus = findFocus();
-    const label = focus ? focus.label : seated ? 'E — levantar' : '';
+    const tgt = inv.target;
+    const label = tgt ? inv.labelFor(tgt, keys.ShiftLeft || keys.ShiftRight) : focus ? (inv.stationLabel(focus) || focus.label) : seated ? 'E — levantar' : '';
     promptEl.classList.toggle('hidden', !label);
     if (label) promptEl.textContent = isTouch ? label.replace(/^E — /, '') : label;
   }
@@ -562,6 +604,6 @@ if (go) {
   else if (go === 'custom') openCustomizer();
   if (qs.has('third')) { thirdPerson = true; walkCamera(); }
 }
-if (qs.has('drunk')) fx.drink({ name: 'Teste', teor: Number(qs.get('drunk')) }, 'DOSES');
-if (qs.has('cigs')) fx.addCigs(Number(qs.get('cigs')));
-window.__resentec = { scene, camera, renderer, gfx, bar, player, fx, wallet, games, interact, sitDown, standUp, me, openCustomizer, toggleThird, get state() { return state; }, get focus() { return focus; }, pool: () => games.pool, truco: () => games.truco };
+if (qs.has('drunk')) fx.addAlcohol(Number(qs.get('drunk')));
+if (qs.has('cigs')) inv.addSmokes('cigarro', Number(qs.get('cigs')));
+window.__resentec = { scene, camera, renderer, gfx, bar, player, fx, inv, wallet, games, interact, sitDown, standUp, me, openCustomizer, toggleThird, get state() { return state; }, get focus() { return focus; }, pool: () => games.pool, truco: () => games.truco };
