@@ -67,6 +67,21 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; margin: 0 2px; 
 #power-wrap { position: absolute; right: 26px; top: 50%; transform: translateY(-50%); width: 26px; height: 240px; border-radius: 13px;
   background: #000a; border: 1px solid #ffffff33; overflow: hidden; }
 #power-wrap span { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); font-size: 11px; }
+#power-val { position: absolute; bottom: -22px; left: 50%; transform: translateX(-50%); font-size: 12px; color: #ffe2b0; }
+#power-wrap { overflow: visible; }
+#power-wrap #power-bar { border-radius: 13px; }
+#pool-spin { position: absolute; left: 18px; bottom: 70px; width: 120px; text-align: center; pointer-events: auto; cursor: crosshair;
+  background: #000a; border: 1px solid #ffffff22; border-radius: 14px; padding: 10px 8px 8px; }
+#pool-spin .ball { position: relative; width: 86px; height: 86px; margin: 0 auto; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #efe8d6 55%, #b8ae98); box-shadow: inset -6px -8px 14px #0005, 0 3px 8px #000a; }
+#pool-spin .ball::before, #pool-spin .ball::after { content: ""; position: absolute; background: #0002; }
+#pool-spin .ball::before { left: 50%; top: 8%; bottom: 8%; width: 1px; }
+#pool-spin .ball::after { top: 50%; left: 8%; right: 8%; height: 1px; }
+#pool-spin .dot { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  background: #d0302a; box-shadow: 0 0 0 2px #fff8, 0 0 8px #ff3b30; transition: left .08s, top .08s; }
+#pool-spin .lbl { margin-top: 6px; font-weight: 800; font-size: 13px; color: #ffe2b0; }
+#pool-spin .keys { margin-top: 4px; font-size: 10px; color: #c9a98a; line-height: 1.6; }
+#pool-spin .keys kbd { font-size: 10px; padding: 0 3px; min-width: 1.2em; }
 #power-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: linear-gradient(0deg, #4cd964, #ffcc00, #ff3b30); }
 .pool-help { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); background: #000a; padding: 8px 14px; border-radius: 10px; font-size: 13px; white-space: nowrap; }
 .pool-actions { position: absolute; bottom: 60px; right: 18px; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
@@ -118,6 +133,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; margin: 0 2px; 
 @media (max-width: 700px) {
   .pool-top { flex-direction: column; gap: 6px; transform: translateX(-50%) scale(.85); transform-origin: top center; }
   .pool-help { display: none; }
+  #pool-spin { left: 10px; bottom: 20px; width: 96px; } #pool-spin .ball { width: 64px; height: 64px; } #pool-spin .keys { display: none; }
   #tr-msg { font-size: 16px; }
 }
 
@@ -247,3 +263,59 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; margin: 0 2px; 
   .cz-logo { font-size: 24px; }
   .cz-foot .cz-hint { display: none; }
 }
+
+/* gráficos */
+.panel.gfx { max-width: 760px; text-align: left; max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
+.panel.gfx h2 { text-align: center; }
+.gfx-body { overflow-y: auto; padding-right: 6px; margin: 6px 0 12px; }
+.gfx-row { display: grid; grid-template-columns: 200px 1fr; gap: 12px; align-items: center; padding: 7px 0; border-bottom: 1px solid #ffffff10; }
+.gfx-label { font-weight: 700; color: #ffe2b0; font-size: 14px; }
+.gfx-label small { display: block; font-weight: 400; color: #b79a7d; font-size: 11px; margin-top: 2px; line-height: 1.3; }
+.gfx-seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.gfx-seg button { font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; border-radius: 8px; padding: 6px 11px;
+  background: #2a1d17; color: #d9c2a5; border: 1px solid #6b4a33; }
+.gfx-seg button:hover { border-color: #ffcf7a; }
+.gfx-seg button.on { background: linear-gradient(#ffcf7a, #e8973a); color: #1a0f08; border-color: #ffcf7a; }
+.gfx-sep { height: 6px; }
+.gfx-slider { display: flex; align-items: center; gap: 10px; }
+.gfx-slider input { flex: 1; accent-color: #e8973a; }
+.gfx-slider span { min-width: 48px; text-align: right; font-weight: 700; color: #ffe2b0; }
+.gfx-foot { justify-content: space-between; }
+#gfx-panel { z-index: 40; }
+#fps { position: fixed; left: 10px; top: 10px; z-index: 30; padding: 3px 8px; border-radius: 6px; background: #000a; color: #7dff6b;
+  font: 12px/1.4 monospace; pointer-events: none; }
+@media (max-width: 640px) { .gfx-row { grid-template-columns: 1fr; gap: 4px; } }
+
+/* ---------------------------------------------------------------- inventário */
+#hotbar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; z-index: 6; pointer-events: none; }
+#hotbar .slot { position: relative; width: 54px; height: 54px; border-radius: 10px; background: #000a; border: 2px solid #ffffff22;
+  display: flex; align-items: center; justify-content: center; pointer-events: auto; cursor: pointer; transition: transform .1s, border-color .1s; }
+#hotbar .slot.on { border-color: #ffcf7a; box-shadow: 0 0 14px #ffcf7a66; transform: translateY(-4px); background: #2a1a0ccc; }
+#hotbar .slot .k { position: absolute; left: 4px; top: 2px; font: 700 10px monospace; color: #ffffff88; }
+#hotbar .slot .ic { font-size: 26px; line-height: 1; filter: drop-shadow(0 2px 2px #000a); }
+#hotbar .slot .n { position: absolute; right: 4px; bottom: 9px; font: 800 11px "Trebuchet MS", sans-serif; color: #fff; text-shadow: 0 1px 2px #000; }
+#hotbar .slot .fill { position: absolute; left: 5px; right: 5px; bottom: 4px; height: 4px; border-radius: 2px; background: #ffffff22; overflow: hidden; }
+#hotbar .slot .fill b { display: block; height: 100%; background: linear-gradient(90deg, #ffb347, #ffe08a); }
+#hand-label { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); padding: 4px 12px; border-radius: 8px; background: #0008;
+  color: #ffe2b0; font-weight: 700; font-size: 14px; z-index: 6; pointer-events: none; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+#toast { bottom: 118px; }
+#touch-drop { position: absolute; right: 40px; bottom: 124px; width: 50px; height: 50px; border-radius: 50%; pointer-events: auto; font-size: 16px; }
+@media (max-width: 700px) {
+  #hotbar { gap: 3px; bottom: 8px; } #hotbar .slot { width: 38px; height: 38px; } #hotbar .slot .ic { font-size: 18px; } #hotbar .slot .k { display: none; }
+  #hand-label { bottom: 54px; font-size: 12px; }
+}
+
+/* adega / geladeira */
+#picker { z-index: 40; }
+.panel.picker { max-width: 780px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
+.pk-sub { margin: 0 0 10px; font-size: 14px; }
+.pk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; overflow-y: auto; padding: 2px 4px 2px 0; }
+.pk-item { font: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px; border-radius: 12px; cursor: pointer;
+  background: #2a1d17; color: #f4e6d0; border: 1px solid #6b4a33; transition: transform .08s, border-color .1s; }
+.pk-item:hover { border-color: #ffcf7a; transform: translateY(-2px); background: #3a2618; }
+.pk-item:active { transform: translateY(1px); }
+.pk-ic { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: inset 0 -4px 0 #0004, 0 2px 6px #0008; }
+.pk-nm { font-weight: 800; font-size: 13px; color: #ffe2b0; }
+.pk-item small { font-size: 11px; color: #c9a98a; }
+.pk-foot { justify-content: space-between; align-items: center; margin-top: 12px; }
+.pk-free { font-size: 13px; color: #c9a98a; }

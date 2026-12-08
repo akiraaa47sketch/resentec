@@ -1,7 +1,7 @@
 // Minigame de sinuca 3D: mesa, bolas, taco, câmera, mira e turnos (você x Billy).
 import * as THREE from 'three';
 import * as TX from './textures.js';
-import { T, POCKETS, rack, step, moving, newEvents, cloneBalls, HEAD_X, FOOT_X, isStripe } from './pool-physics.js';
+import { T, POCKET_HOLES, rack, step, moving, newEvents, cloneBalls, strike, HEAD_X, FOOT_X, isStripe } from './pool-physics.js';
 import { newMatch, judge, applyJudgement, botChooseShot, validCueSpot, groupOf, remaining } from './pool-rules.js';
 import * as SND from './audio.js';
 
@@ -45,10 +45,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
   // ---- contorno com as caçapas: retângulo do feltro (meia-largura A x B) "mordido" (feltro) ou
   // "estufado" (furo da madeira) pelos círculos das caçapas. Coordenadas da forma: (x, z da mesa).
   const A = L / 2 + cushionW, B = W / 2 + cushionW;
-  const holes = POCKETS.map(p => ({
-    x: p.x + Math.sign(p.x) * (p.corner ? 0.012 : 0), y: p.z + Math.sign(p.z) * 0.012,
-    r: p.r + 0.006, corner: p.corner
-  }));
+  const holes = POCKET_HOLES.map(p => ({ x: p.x, y: p.z, r: p.r, corner: p.corner }));
   const holeAt = (sx, sy) => holes.find(h => Math.sign(Math.round(h.x * 100)) === sx && Math.sign(h.y) === sy);
   function pocketOutline(outward, grow = 0) {
     const pts = [];
@@ -219,13 +216,16 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
   root.add(guide);
   const guide2 = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)]), new THREE.LineBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.8 }));
   root.add(guide2);
+  // caminho da branca depois do choque (com efeito) e rebote na tabela
+  const guide3 = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)]), new THREE.LineDashedMaterial({ color: 0x9fe8ff, dashSize: 0.012, gapSize: 0.012, transparent: true, opacity: 0.7 }));
+  root.add(guide3);
   const ghost = new THREE.Mesh(new THREE.RingGeometry(R - 0.002, R, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
   ghost.rotation.x = -Math.PI / 2;
   root.add(ghost);
   const placeRing = new THREE.Mesh(new THREE.RingGeometry(R + 0.004, R + 0.012, 32), new THREE.MeshBasicMaterial({ color: 0x4cd964, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
   placeRing.rotation.x = -Math.PI / 2;
   root.add(placeRing);
-  const hideGuides = () => { guide.visible = guide2.visible = ghost.visible = placeRing.visible = false; };
+  const hideGuides = () => { guide.visible = guide2.visible = guide3.visible = ghost.visible = placeRing.visible = false; };
   hideGuides();
 
   // ---------------------------------------------------------------- estado
@@ -235,7 +235,9 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
   let mode = 'bot'; // 'bot' | 'treino'
   let phase = 'idle'; // 'aim' | 'place' | 'rolling' | 'bot' | 'over'
   let aim = 0;
-  let power = 0, charging = false, chargeT = 0;
+  let power = 0, charging = false, chargeT = 0, chargeMode = 'drag', dragY = 0;
+  const spin = { side: 0, vert: 0 };
+  let skill = 0.65;
   let camMode = 'top';
   let events = null, shotBefore = null;
   let accum = 0;
@@ -251,6 +253,24 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
   const msgEl = document.getElementById('pool-msg');
   const powerBar = document.getElementById('power-bar');
   const pEls = [document.getElementById('pool-p0'), document.getElementById('pool-p1')];
+  const spinEl = document.getElementById('pool-spin'), spinDot = spinEl.querySelector('.dot');
+  const powerVal = document.getElementById('power-val');
+  function setSpin(side, vert) {
+    const l = Math.hypot(side, vert);
+    if (l > 1) { side /= l; vert /= l; }
+    spin.side = side; spin.vert = vert;
+    spinDot.style.left = (50 + side * 38) + '%';
+    spinDot.style.top = (50 - vert * 38) + '%';
+    const nm = Math.abs(vert) < 0.2 && Math.abs(side) < 0.2 ? 'centro' : [vert > 0.2 ? 'segue' : vert < -0.2 ? 'puxa' : '', side > 0.2 ? 'direita' : side < -0.2 ? 'esquerda' : ''].filter(Boolean).join(' + ');
+    spinEl.querySelector('.lbl').textContent = nm;
+  }
+  function spinFromPointer(e) {
+    const r = spinEl.querySelector('.ball').getBoundingClientRect();
+    setSpin(((e.clientX - r.left) / r.width * 2 - 1) / 0.76, -((e.clientY - r.top) / r.height * 2 - 1) / 0.76);
+  }
+  spinEl.addEventListener('pointerdown', (e) => { e.stopPropagation(); spinEl.setPointerCapture(e.pointerId); spinFromPointer(e); });
+  spinEl.addEventListener('pointermove', (e) => { if (e.buttons) spinFromPointer(e); });
+  spinEl.addEventListener('dblclick', () => setSpin(0, 0));
 
   function cueBall() { return balls.find(b => b.n === 0); }
 
@@ -266,19 +286,23 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
       }
       m.visible = true;
       const nx = b.x, nz = b.z;
-      if (!immediate) {
-        const dx = nx - m.position.x, dz = nz - m.position.z;
-        const d = Math.hypot(dx, dz);
-        if (d > 1e-6) {
-          const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(dz / d, 0, -dx / d), d / R);
-          m.quaternion.premultiply(q);
-        }
-      }
       m.position.set(nx, SURFACE_Y + R, nz);
     }
   }
 
+  // gira cada bola pela velocidade angular da física (mostra o efeito e o deslize)
+  const qTmp = new THREE.Quaternion(), axTmp = new THREE.Vector3();
+  function spinMeshes(h) {
+    for (const b of balls) {
+      if (b.potted) continue;
+      const w = Math.hypot(b.wx, b.wy, b.wz);
+      if (w < 1e-3) continue;
+      axTmp.set(b.wx / w, b.wy / w, b.wz / w);
+      ballMeshes[b.n].quaternion.premultiply(qTmp.setFromAxisAngle(axTmp, w * h));
+    }
+  }
   function setMsg(t) { msgEl.textContent = t; }
+  function showPower(p) { powerBar.style.height = (p * 100).toFixed(0) + '%'; powerVal.textContent = p > 0.005 ? Math.round(p * 100) + '%' : ''; }
 
   function updateHud() {
     const names = mode === 'treino' ? ['Treino', '—'] : ['Você', 'Billy'];
@@ -315,12 +339,13 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     syncMeshes(true);
     aim = 0;
     camMode = 'top';
+    setSpin(0, 0);
     updateHud();
     startTurn();
   }
 
   function startTurn() {
-    power = 0; charging = false; powerBar.style.height = '0%';
+    power = 0; charging = false; showPower(0);
     if (match.winner !== null) return;
     const isBot = mode === 'bot' && match.turn === 1;
     if (isBot) {
@@ -342,13 +367,14 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     updateHud();
   }
 
-  function shoot(angle, pw) {
+  function shoot(angle, pw, side = spin.side, vert = spin.vert) {
     const c = cueBall();
     shotBefore = cloneBalls(balls);
     events = newEvents();
-    c.vx = Math.cos(angle) * pw * T.maxSpeed;
-    c.vz = Math.sin(angle) * pw * T.maxSpeed;
+    // na saída o taco vai com tudo
+    strike(c, angle, pw * T.maxSpeed * (match.breakShot ? 1.15 : 1), side, vert);
     SND.cueHit(pw);
+    showPower(0);
     phase = 'rolling';
     cueStrike = { t: 0, pw };
     hideGuides();
@@ -384,6 +410,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     }
     if (cueBall().potted) { const c = cueBall(); c.potted = false; placeFree(c, HEAD_X, 0); ballMeshes[0].visible = true; ballMeshes[0].scale.setScalar(1); syncMeshes(true); }
     if (res.foul) toast(`Falta: ${res.reason}. Bola na mão pro ${match.turn === 0 ? 'você' : 'Billy'}.`);
+    if (match.turn === 0 || mode === 'treino') setSpin(0, 0);
     else if (res.assigned) toast(`${who} fica com as ${match.groups[shooter]}.`);
     startTurn();
   }
@@ -408,7 +435,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
   // ---------------------------------------------------------------- bot
   function botTurn() {
     if (!active || phase !== 'bot') return;
-    const dec = botChooseShot(match, balls, 0.6);
+    const dec = botChooseShot(match, balls, skill);
     const c = cueBall();
     if (dec.place || c.potted) {
       const spot = dec.place || { x: HEAD_X, z: 0 };
@@ -419,7 +446,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     // anima a mira girando até o ângulo escolhido
     let from = aim;
     let diff = ((dec.angle - from + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-    botPlan = { t: 0, from, diff, angle: dec.angle, power: dec.power };
+    botPlan = { t: 0, from, diff, angle: dec.angle, power: dec.power, side: dec.side || 0, vert: dec.vert || 0 };
     match.ballInHand = false;
   }
 
@@ -454,16 +481,43 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     guide.visible = ghost.visible = true;
     if (hit && bestT <= tw) {
       const nx = hit.x - gx, nz = hit.z - gz, d = Math.hypot(nx, nz);
-      const len = 0.25;
-      guide2.geometry.setFromPoints([new THREE.Vector3(hit.x, y, hit.z), new THREE.Vector3(hit.x + nx / d * len, y, hit.z + nz / d * len)]);
+      const ux = nx / d, uz = nz / d;
+      const cosA = dx * ux + dz * uz; // cheio = 1, fino = 0
+      const len = 0.12 + 0.35 * cosA;
+      guide2.geometry.setFromPoints([new THREE.Vector3(hit.x, y, hit.z), new THREE.Vector3(hit.x + ux * len, y, hit.z + uz * len)]);
       guide2.visible = true;
-    } else guide2.visible = false;
+      // branca: sai pela tangente; seguir/puxar entorta pra frente/pra trás
+      let tx = dx - cosA * ux, tz = dz - cosA * uz;
+      const k = spin.vert * 0.8 * cosA + (spin.vert > 0 ? 0.15 : spin.vert < 0 ? -0.15 : 0) * cosA;
+      tx += ux * k; tz += uz * k;
+      const tl = Math.hypot(tx, tz);
+      if (tl > 0.02) {
+        const l3 = 0.08 + 0.22 * Math.min(1, tl);
+        guide3.geometry.setFromPoints([new THREE.Vector3(gx, y, gz), new THREE.Vector3(gx + tx / tl * l3, y, gz + tz / tl * l3)]);
+        guide3.computeLineDistances();
+        guide3.visible = true;
+      } else guide3.visible = false;
+    } else {
+      guide2.visible = false;
+      // sem bola no caminho: mostra o rebote na tabela
+      let rx = dx, rz = dz;
+      if (Math.abs(gx) >= L / 2 - R - 1e-4) rx = -rx; else rz = -rz;
+      // efeito lateral abre/fecha o ângulo
+      const sa = -spin.side * 0.25;
+      const cx = rx * Math.cos(sa) - rz * Math.sin(sa), cz = rx * Math.sin(sa) + rz * Math.cos(sa);
+      guide3.geometry.setFromPoints([new THREE.Vector3(gx, y, gz), new THREE.Vector3(gx + cx * 0.3, y, gz + cz * 0.3)]);
+      guide3.computeLineDistances();
+      guide3.visible = true;
+    }
   }
 
-  function placeCue(pull) {
+  function placeCue(pull, sp = null) {
     const c = cueBall();
     cue.visible = true;
-    cue.position.set(c.x - Math.cos(aim) * (R + 0.01 + pull), SURFACE_Y + R + 0.004, c.z - Math.sin(aim) * (R + 0.01 + pull));
+    // o taco mira no ponto de batida (efeito): desloca pro lado e pra cima/baixo
+    const sx = sp ? sp.side * T.maxTip * R : 0, sy = sp ? sp.vert * T.maxTip * R : 0;
+    const rx = -Math.sin(aim), rz = Math.cos(aim);
+    cue.position.set(c.x - Math.cos(aim) * (R + 0.01 + pull) + rx * sx, SURFACE_Y + R + 0.004 + sy, c.z - Math.sin(aim) * (R + 0.01 + pull) + rz * sx);
     cue.rotation.set(0, -aim, 0);
     cue.rotateZ(-0.07); // levemente inclinado (ponta pra baixo, cabo pra cima)
   }
@@ -494,6 +548,12 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
       if (ok) { c.potted = false; c.x = p.x; c.z = p.z; ballMeshes[0].visible = true; ballMeshes[0].scale.setScalar(1); syncMeshes(true); }
       return;
     }
+    if (phase === 'aim' && charging && chargeMode === 'drag') {
+      // puxa o mouse pra trás (pra baixo) = puxa o taco; volta pra frente = diminui
+      power = Math.max(0, Math.min(1, (e.clientY - dragY) / (Math.min(window.innerHeight, 900) * 0.3)));
+      showPower(power);
+      return;
+    }
     if (phase !== 'aim' || charging) return;
     if (camMode === 'top') {
       const p = tablePointFromEvent(e);
@@ -506,10 +566,10 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
   }
   function onDown(e) {
     if (!active) return;
-    if (e.button === 2) { charging = false; power = 0; powerBar.style.height = '0%'; return; }
+    if (e.button === 2) { charging = false; power = 0; showPower(0); return; }
     if (e.button !== 0) return;
     if (phase === 'place') return; // confirma no "up"
-    if (phase === 'aim') { charging = true; chargeT = 0; }
+    if (phase === 'aim') { charging = true; chargeMode = 'drag'; dragY = e.clientY; power = 0; }
   }
   function onUp(e) {
     if (!active || e.button !== 0) return;
@@ -533,7 +593,15 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     if (!active) return;
     keys[e.code] = down;
     if (down && e.code === 'KeyC') camMode = camMode === 'top' ? 'aim' : 'top';
-    if (down && e.code === 'Space' && phase === 'aim' && !charging) { charging = true; chargeT = 0; }
+    if (down && !e.repeat && (phase === 'aim' || phase === 'place')) {
+      const st = 0.25;
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') setSpin(spin.side, spin.vert + st);
+      if (e.code === 'KeyS' || e.code === 'ArrowDown') setSpin(spin.side, spin.vert - st);
+      if (e.code === 'KeyQ') setSpin(spin.side - st, spin.vert);
+      if (e.code === 'KeyE') setSpin(spin.side + st, spin.vert);
+      if (e.code === 'KeyR') setSpin(0, 0);
+    }
+    if (down && e.code === 'Space' && phase === 'aim' && !charging) { charging = true; chargeMode = 'auto'; chargeT = 0; }
     if (!down && e.code === 'Space' && phase === 'aim' && charging) { charging = false; if (power > 0.03) shoot(aim, power); power = 0; }
   }
   // toque: arrasta pra mirar, segura parado pra carregar
@@ -550,6 +618,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     const v = b.dataset.pool;
     menu.classList.add('hidden');
     if (v === 'sair') { exit(); return; }
+    if (b.dataset.skill) skill = Number(b.dataset.skill);
     hud.classList.remove('hidden');
     newGame(v);
   });
@@ -574,26 +643,26 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     if (phase === 'aim') {
       const fine = (keys.KeyA || keys.ArrowLeft ? -1 : 0) + (keys.KeyD || keys.ArrowRight ? 1 : 0);
       aim += fine * dt * (keys.ShiftLeft ? 0.6 : 0.15);
-      if (charging) {
+      if (charging && chargeMode === 'auto') {
         chargeT += dt;
-        power = 0.5 - 0.5 * Math.cos(chargeT * Math.PI / 1.3); // vai e volta
-        powerBar.style.height = (power * 100).toFixed(0) + '%';
+        power = 0.5 - 0.5 * Math.cos(chargeT * Math.PI / 1.5); // vai e volta
+        showPower(power);
       }
       computeGuide();
-      placeCue(0.02 + power * 0.28);
+      placeCue(0.02 + power * 0.28, spin);
     } else if (phase === 'place') {
-      cue.visible = false; guide.visible = guide2.visible = ghost.visible = false;
+      cue.visible = false; guide.visible = guide2.visible = guide3.visible = ghost.visible = false;
     } else if (phase === 'bot' && botPlan) {
       botPlan.t += dt;
       const k = Math.min(1, botPlan.t / 1.0);
       aim = botPlan.from + botPlan.diff * (1 - Math.pow(1 - k, 3));
       const pull = botPlan.t < 1.0 ? 0.03 : 0.03 + Math.min(1, (botPlan.t - 1.0) / 0.6) * botPlan.power * 0.28;
-      placeCue(pull);
-      computeGuide(); guide2.visible = false;
+      placeCue(pull, botPlan);
+      computeGuide(); guide2.visible = guide3.visible = false;
       if (botPlan.t > 1.8) {
         const plan = botPlan; botPlan = null;
         aim = plan.angle;
-        shoot(plan.angle, plan.power);
+        shoot(plan.angle, plan.power, plan.side, plan.vert);
       }
     } else if (phase === 'rolling') {
       if (cueStrike) {
@@ -608,6 +677,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
       while (accum >= h && n++ < 40) {
         const nh = events.hits.length, nc = events.cushionHits.length;
         step(balls, h, events);
+        spinMeshes(h);
         for (let i = nh; i < events.hits.length; i++) SND.ballClack(events.hits[i]);
         for (let i = nc; i < events.cushionHits.length; i++) SND.cushionThud(events.cushionHits[i]);
         accum -= h;

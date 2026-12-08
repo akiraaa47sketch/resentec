@@ -1,4 +1,4 @@
-// Áudio: samples (vozes do truco e cartas, vindos do trutec) + sons sintetizados
+// Áudio: samples (cartas, vindos do trutec) + sons sintetizados
 // (bolas de sinuca, caçapa, taco) e uma musiquinha da jukebox feita no WebAudio.
 
 let ctx = null;
@@ -6,7 +6,6 @@ let master = null;
 const buffers = new Map();
 
 const FILES = {
-  truco: 'assets/truco.wav', seis: 'assets/seis.wav', nove: 'assets/nove.wav', doze: 'assets/doze.wav',
   play1: 'assets/card-play-1.wav', play2: 'assets/card-play-2.wav', play3: 'assets/card-play-3.wav', play4: 'assets/card-play-4.wav',
   deal1: 'assets/card-deal-1.wav', deal2: 'assets/card-deal-2.wav', deal3: 'assets/card-deal-3.wav', deal4: 'assets/card-deal-4.wav',
   click: 'assets/sons/clique-suave.wav', ok: 'assets/sons/confirmar.wav', err: 'assets/sons/erro.wav'
@@ -108,6 +107,54 @@ export function cueHit(power) {
   const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 2;
   const g = ctx.createGain(); g.gain.setValueAtTime(0.6 * (0.3 + power), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
   n.connect(f).connect(g).connect(master); n.start(now, 0, 0.06);
+}
+
+// ------------------------------------------------------------------ cozinha / bebida
+// gole: dois "glup" graves
+export function gulp() {
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  for (let i = 0; i < 2; i++) {
+    const t = now + i * 0.22;
+    const o = ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(320, t + 0.06); o.frequency.exponentialRampToValueAtTime(90, t + 0.12);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+    o.connect(g).connect(master); o.start(t); o.stop(t + 0.15);
+  }
+}
+// despejando: chiado borbulhante
+export function pour(sec = 0.6) {
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const n = ctx.createBufferSource(); n.buffer = noise(); n.loop = true;
+  const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(700, now); f.frequency.linearRampToValueAtTime(1300, now + sec); f.Q.value = 3;
+  const lfo = ctx.createOscillator(); lfo.frequency.value = 18; const lg = ctx.createGain(); lg.gain.value = 0.12;
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.22, now + 0.05); g.gain.setValueAtTime(0.22, now + sec - 0.1); g.gain.exponentialRampToValueAtTime(0.001, now + sec);
+  lfo.connect(lg).connect(g.gain);
+  n.connect(f).connect(g).connect(master);
+  n.start(now); n.stop(now + sec); lfo.start(now); lfo.stop(now + sec);
+}
+// gelo batendo na coqueteleira
+export function rattle() {
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  for (let i = 0; i < 3; i++) {
+    const t = now + i * 0.03 + Math.random() * 0.02;
+    const n = ctx.createBufferSource(); n.buffer = noise();
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2500 + Math.random() * 2500; f.Q.value = 6;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+    n.connect(f).connect(g).connect(master); n.start(t, Math.random() * 0.5, 0.05);
+  }
+}
+// tlim de vidro (pousar/pegar)
+export function clink(vol = 0.25) {
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  for (const fr of [2900, 4400]) {
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = fr * (0.95 + Math.random() * 0.1);
+    const g = ctx.createGain(); g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    o.connect(g).connect(master); o.start(now); o.stop(now + 0.26);
+  }
 }
 
 // ------------------------------------------------------------------ jukebox

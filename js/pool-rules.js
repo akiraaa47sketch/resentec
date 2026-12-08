@@ -1,5 +1,5 @@
 // Regras do bola 8 (simplificadas) + cérebro do Billy.
-import { T, POCKETS, HEAD_X, FOOT_X, cloneBalls, simulate, isSolid, isStripe } from './pool-physics.js';
+import { T, POCKETS, POCKET_AIM, HEAD_X, FOOT_X, cloneBalls, simulate, strike, isSolid, isStripe } from './pool-physics.js';
 
 export function groupOf(n) { return isSolid(n) ? 'lisas' : isStripe(n) ? 'listradas' : null; }
 
@@ -111,8 +111,8 @@ export function geometricCandidates(balls, targets) {
     if (!t || t.potted) continue;
     for (let p = 0; p < POCKETS.length; p++) {
       const pk = POCKETS[p];
-      // mira um pouco pra dentro da boca da caçapa
-      const px = pk.x * 0.985, pz = pk.z * (pk.corner ? 0.975 : 0.99);
+      // mira no meio da boca da caçapa
+      const px = POCKET_AIM[p].x, pz = POCKET_AIM[p].z;
       const tpx = px - t.x, tpz = pz - t.z;
       const dTP = Math.hypot(tpx, tpz);
       const ux = tpx / dTP, uz = tpz / dTP;
@@ -157,7 +157,8 @@ function outcomeValue(match, before, after, ev) {
   return v;
 }
 
-// Escolhe a tacada: { angle, power, place?: {x,z} }
+// Escolhe a tacada: { angle, power, side, vert, place?: {x,z} }
+// skill: 0..1 (fácil ~0.35, médio ~0.65, difícil ~0.92)
 export function botChooseShot(match, balls, skill = 0.75) {
   let best = null;
   const cue0 = balls.find(b => b.n === 0);
@@ -165,7 +166,7 @@ export function botChooseShot(match, balls, skill = 0.75) {
   if (match.breakShot) {
     const head = balls.filter(b => b.n !== 0).sort((a, b) => a.x - b.x)[0];
     const ang = Math.atan2(head.z - cue0.z, head.x - cue0.x) + (Math.random() - 0.5) * 0.01;
-    return { angle: ang, power: 0.95 };
+    return { angle: ang, power: 0.92 + skill * 0.08, side: 0, vert: -0.2 };
   }
 
   const targets = legalTargets(match, balls);
@@ -175,7 +176,7 @@ export function botChooseShot(match, balls, skill = 0.75) {
     // procura lugar bom pra branca: perto do alvo, alinhado com caçapa
     for (const n of targets) {
       const t = balls.find(b => b.n === n);
-      for (const pk of POCKETS) {
+      for (const pk of POCKET_AIM) {
         const ux = t.x - pk.x, uz = t.z - pk.z, d = Math.hypot(ux, uz);
         for (const back of [0.18, 0.32, 0.5]) {
           const x = t.x + ux / d * back + (Math.random() - 0.5) * 0.04, z = t.z + uz / d * back + (Math.random() - 0.5) * 0.04;
@@ -189,14 +190,30 @@ export function botChooseShot(match, balls, skill = 0.75) {
         if (validCueSpot(balls, x, z)) spots.push({ x, z });
       }
     }
-    spots = spots.slice(0, 18);
+    // os melhores lugares primeiro (tacada mais fácil a partir dali)
+    spots = spots.map(sp => {
+      const base = cloneBalls(balls); const c = base.find(b => b.n === 0); c.x = sp.x; c.z = sp.z; c.potted = false;
+      const g = geometricCandidates(base, targets);
+      return { sp, s: g.length ? g[0].score : 0 };
+    }).sort((a, b) => b.s - a.s).slice(0, 8).map(o => o.sp);
   }
+
+  const tryShot = (base, c, pw, side, vert) => {
+    const run = (da) => {
+      const sim = cloneBalls(base);
+      strike(sim.find(b => b.n === 0), c.angle + da, pw * T.maxSpeed, side, vert);
+      const ev = simulate(sim);
+      return outcomeValue(match, base, sim, ev);
+    };
+    // robustez: a mesma tacada com um errinho de mira
+    return run(0) * 0.6 + run((Math.random() < 0.5 ? -1 : 1) * 0.006) * 0.4 + (c.score || 0) * 5;
+  };
 
   for (const spot of spots) {
     const base = cloneBalls(balls);
     const cue = base.find(b => b.n === 0);
     if (spot) { cue.x = spot.x; cue.z = spot.z; cue.potted = false; cue.vx = cue.vz = 0; }
-    let cands = geometricCandidates(base, targets).slice(0, spot ? 3 : 10);
+    let cands = geometricCandidates(base, targets).slice(0, spot ? 3 : 8);
     if (!cands.length) {
       // sem tacada limpa: tenta mandar direto em alguma bola válida (com variação)
       cands = [];
@@ -206,33 +223,39 @@ export function botChooseShot(match, balls, skill = 0.75) {
         for (const da of [0, -0.04, 0.04, -0.09, 0.09]) cands.push({ angle: a0 + da, need: 0.45, score: 0.01 });
       }
       // e algumas aleatórias (tabela)
-      for (let i = 0; i < 10; i++) cands.push({ angle: Math.random() * Math.PI * 2, need: 0.5, score: 0 });
+      for (let i = 0; i < 8; i++) cands.push({ angle: Math.random() * Math.PI * 2, need: 0.5, score: 0 });
     }
+    const scored = [];
     for (const c of cands) {
       for (const pw of [c.need * 0.85, c.need, Math.min(1, c.need * 1.35)]) {
-        const sim = cloneBalls(base);
-        const cb = sim.find(b => b.n === 0);
-        cb.vx = Math.cos(c.angle) * pw * T.maxSpeed;
-        cb.vz = Math.sin(c.angle) * pw * T.maxSpeed;
-        const ev = simulate(sim);
-        // robustez: a mesma tacada com um errinho
-        const sim2 = cloneBalls(base);
-        const cb2 = sim2.find(b => b.n === 0);
-        const a2 = c.angle + (Math.random() < 0.5 ? -1 : 1) * 0.006;
-        cb2.vx = Math.cos(a2) * pw * T.maxSpeed; cb2.vz = Math.sin(a2) * pw * T.maxSpeed;
-        const ev2 = simulate(sim2);
-        const v = outcomeValue(match, base, sim, ev) * 0.6 + outcomeValue(match, base, sim2, ev2) * 0.4 + c.score * 5;
-        if (!best || v > best.v) best = { v, angle: c.angle, power: pw, place: spot };
+        const v = tryShot(base, c, pw, 0, 0);
+        scored.push({ v, c, pw });
+        if (!best || v > best.v) best = { v, angle: c.angle, power: pw, side: 0, vert: 0, place: spot };
+      }
+    }
+    // jogador bom também usa efeito pra deixar a branca bem posicionada
+    if (skill > 0.5) {
+      scored.sort((a, b) => b.v - a.v);
+      for (const { c, pw } of scored.slice(0, 3)) {
+        for (const vert of [-0.6, 0.5]) {
+          const p2 = Math.min(1, pw * (vert < 0 ? 1.12 : 1));
+          const v = tryShot(base, c, p2, 0, vert);
+          if (v > best.v) best = { v, angle: c.angle, power: p2, side: 0, vert, place: spot };
+        }
       }
     }
   }
   if (!best) {
     const t = balls.find(b => b.n === targets[0]) || balls.find(b => b.n !== 0 && !b.potted);
-    best = { angle: Math.atan2(t.z - cue0.z, t.x - cue0.x), power: 0.5, place: null };
+    best = { angle: Math.atan2(t.z - cue0.z, t.x - cue0.x), power: 0.5, side: 0, vert: 0, place: null };
   }
-  // erro humano: quanto menor a habilidade, mais erra a mira
-  const err = (1 - skill) * 0.03 * (Math.random() + Math.random() - 1);
-  return { angle: best.angle + err, power: Math.max(0.12, Math.min(1, best.power * (1 + (Math.random() - 0.5) * (1 - skill) * 0.2))), place: best.place };
+  // erro humano: quanto menor a habilidade, mais erra a mira e a força
+  const err = Math.pow(1 - skill, 1.5) * 0.05 * (Math.random() + Math.random() - 1);
+  return {
+    angle: best.angle + err,
+    power: Math.max(0.1, Math.min(1, best.power * (1 + (Math.random() - 0.5) * (1 - skill) * 0.25))),
+    side: best.side, vert: best.vert, place: best.place
+  };
 }
 
 export { HEAD_X, FOOT_X };

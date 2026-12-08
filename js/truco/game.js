@@ -453,7 +453,6 @@ export function createTruco({ scene, camera, dom, rig, bar, onExit, toast, walle
           result = { winnerTeam: res.winnerTeam, points: res.points, ran: true };
         } else {
           const lv = room.pendingCall.level;
-          SND.play(lv, 0.9);
           say(rs, lv.toUpperCase() + '!', true, 1800);
           if (rs !== 0) chat(rs, 'raise');
           msg(`${nameOf(rs)} pediu ${lv.toUpperCase()}!`);
@@ -478,7 +477,6 @@ export function createTruco({ scene, camera, dom, rig, bar, onExit, toast, walle
       if (act.type === 'call') {
         const r = room.requestCall(seat, act.level);
         if (r.error) { toast(r.error); continue; }
-        SND.play(act.level, 0.9);
         say(seat, act.level.toUpperCase() + '!', true, 1800);
         if (seat !== 0) chat(seat, 'call');
         msg(`${nameOf(seat)} pediu ${act.level.toUpperCase()}!`);

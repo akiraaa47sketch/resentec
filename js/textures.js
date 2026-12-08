@@ -258,6 +258,45 @@ export function plaster(base = '#2d4a3e', w = 256, h = 256) {
   });
 }
 
+// ---------------------------------------------------------------- papel de parede de bar antigo
+// listras largas em dois tons quentes + um arabesco (losango com florzinha) em dourado apagado
+export function wallpaper(base = '#7a3624', stripe = '#6a2c1d', motif = '#c08a45', w = 256, h = 256) {
+  const noise = makeNoise();
+  const B = hexRgb(base), S = hexRgb(stripe), M = hexRgb(motif);
+  return paint(w, h, (u, v, x, y) => {
+    // 4 listras por tile: larga (base) / estreita (stripe) com filete dourado
+    const su = (u * 4) % 1;
+    let c = su < 0.62 ? B : S;
+    const fil = Math.min(Math.abs(su - 0.62), Math.abs(su - 0.97), su) * (w / 4);
+    if (fil < 1.2) c = mixc(c, M, 0.55);
+    // arabesco no meio da listra larga
+    if (su < 0.62) {
+      const cx = (su - 0.31) / 0.31, cy = ((v * 4) % 1 - 0.5) * 2;
+      const dia = Math.abs(cx) * 0.9 + Math.abs(cy) * 0.7;
+      const ring = Math.abs(dia - 0.55);
+      const petal = Math.hypot(cx * 1.2, cy) < 0.16;
+      if (ring < 0.035 || petal) c = mixc(c, M, 0.42);
+    }
+    // papel envelhecido
+    const n = fbm(noise, u, v, 4, 3);
+    const k = n > 0.6 ? 1.05 : n < 0.38 ? 0.94 : 1;
+    return [c[0] * k, c[1] * k, c[2] * k, 0.5, 0.85];
+  }, { height: false });
+}
+
+// tricô (manta do sofá): trancinhas verticais
+export function knit(base = '#c9a14a', w = 128, h = 128) {
+  const B = hexRgb(base);
+  return paint(w, h, (u, v, x, y) => {
+    const col = Math.floor(x / 8), lx = (x % 8) / 8, ly = ((y + (col % 2) * 4) % 8) / 8;
+    const vshape = Math.abs(lx - 0.5) * 2 - Math.abs(ly - 0.5) * 0.8;
+    const hgt = 0.5 + (0.5 - Math.abs(vshape)) * 0.6;
+    const k = 0.82 + hgt * 0.3;
+    const cable = Math.floor(x / 32) % 2 ? 0.94 : 1;
+    return [B[0] * k * cable, B[1] * k * cable, B[2] * k * cable, hgt, 0.95];
+  });
+}
+
 // ---------------------------------------------------------------- feltro (sinuca / truco): liso, com leve mancha
 export function felt(base = '#0f6b3a', w = 256, h = 256) {
   const noise = makeNoise();
@@ -365,6 +404,32 @@ export function checker(w = 512, h = 512, n = 8) {
     if (fbm(noise, u, v, 8, 2) > 0.66) c = mul(c, 0.94);
     c = inkEdge(c, e, 0, 1.4, 0);
     return [c[0], c[1], c[2], e < 1.4 ? 0.1 : 0.9, dark ? 0.35 : 0.45];
+  });
+}
+
+// ---------------------------------------------------------------- azulejo de cozinha (branco com florzinha azul, tipo vó)
+export function azulejo(w = 256, h = 256, n = 4, ink = '#2c5aa0') {
+  const noise = makeNoise();
+  const s = 1 / n, spx = s * w;
+  const BASE = [238, 234, 222], INK = hexRgb(ink), GROUT = [170, 160, 140];
+  return paint(w, h, (u, v) => {
+    const i = Math.floor(u / s), j = Math.floor(v / s);
+    const lu = (u - i * s) / s - 0.5, lv = (v - j * s) / s - 0.5;
+    const e = (0.5 - Math.max(Math.abs(lu), Math.abs(lv))) * spx;
+    if (e < 1.2) return [GROUT[0], GROUT[1], GROUT[2], 0.05, 0.9];
+    let c = BASE;
+    const r = Math.hypot(lu, lv), a = Math.atan2(lv, lu);
+    const petal = 0.2 + 0.12 * Math.cos(a * 4);
+    if (r < petal && r > 0.05) c = mixc(BASE, INK, 0.85);
+    if (r < 0.04) c = [230, 190, 60];
+    // cantinhos: um quarto de círculo azul que fecha o desenho com o vizinho
+    const cr = Math.hypot(Math.abs(lu) - 0.5, Math.abs(lv) - 0.5);
+    if (cr < 0.17 && cr > 0.11) c = mixc(BASE, INK, 0.8);
+    if (Math.abs(Math.abs(lu) - Math.abs(lv)) < 0.025 && r > 0.26 && r < 0.42) c = mixc(BASE, INK, 0.6);
+    if (fbm(noise, u, v, 6, 2) > 0.68) c = mul(c, 0.95);
+    const diag = (lu + lv + 1) * 0.5;
+    if (diag > 0.12 && diag < 0.2) c = mixc(c, [255, 255, 255], 0.35);
+    return [c[0], c[1], c[2], 0.9, 0.25];
   });
 }
 
