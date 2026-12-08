@@ -17,8 +17,8 @@ export function createCustomizer({ renderer, onClose, draw }) {
   scene.background = new THREE.Color('#1a0c22');
   scene.fog = new THREE.Fog('#1a0c22', 7, 16);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 40);
-  scene.add(new THREE.HemisphereLight('#ffe6d0', '#3a1840', 1.25));
-  const key = new THREE.DirectionalLight('#fff2e0', 2.4);
+  scene.add(new THREE.HemisphereLight('#ffe6d0', '#3a1840', 1.6));
+  const key = new THREE.DirectionalLight('#fff2e0', 3.0);
   key.position.set(2.5, 4, 4); key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
   Object.assign(key.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1, near: 0.5, far: 12 });

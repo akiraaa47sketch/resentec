@@ -39,63 +39,136 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
   const { L, W, R } = T;
   const rail = 0.13, cushionW = 0.045;
   const feltMat = TX.pbrMaterial(TX.felt('#0e6a3c', 512, 512), [4, 2], { normal: 1, normalScale: 0.15, roughness: 1 });
-  const woodMat = TX.pbrMaterial(TX.woodGrain('#4a1f0c', 512, 256), [2, 1], { normal: 1.5, normalScale: 0.5, roughness: 0.45 });
+  const woodMat = TX.pbrMaterial(TX.woodGrain('#4a1f0c', 512, 256), [2, 1], { normal: 1.5, normalScale: 0.5, roughness: 0.62 });
   const cushionMat = new THREE.MeshStandardMaterial({ color: '#0b5a32', roughness: 0.9 });
 
-  const felt = new THREE.Mesh(new THREE.BoxGeometry(L + 2 * cushionW, 0.04, W + 2 * cushionW), feltMat);
-  felt.position.y = SURFACE_Y - 0.02; felt.receiveShadow = true;
-  root.add(felt);
-
-  // tabelas (borrachas) com aberturas nas caçapas
-  const cushionH = 0.04;
-  function addCushion(x1, x2, z, along) {
-    const len = Math.abs(x2 - x1);
-    const geo = along === 'x' ? new THREE.BoxGeometry(len, cushionH, cushionW) : new THREE.BoxGeometry(cushionW, cushionH, len);
-    const m = new THREE.Mesh(geo, cushionMat);
-    if (along === 'x') m.position.set((x1 + x2) / 2, SURFACE_Y + cushionH / 2, z);
-    else m.position.set(z, SURFACE_Y + cushionH / 2, (x1 + x2) / 2);
-    m.castShadow = true; m.receiveShadow = true;
+  // ---- contorno com as caçapas: retângulo do feltro (meia-largura A x B) "mordido" (feltro) ou
+  // "estufado" (furo da madeira) pelos círculos das caçapas. Coordenadas da forma: (x, z da mesa).
+  const A = L / 2 + cushionW, B = W / 2 + cushionW;
+  const holes = POCKETS.map(p => ({
+    x: p.x + Math.sign(p.x) * (p.corner ? 0.012 : 0), y: p.z + Math.sign(p.z) * 0.012,
+    r: p.r + 0.006, corner: p.corner
+  }));
+  const holeAt = (sx, sy) => holes.find(h => Math.sign(Math.round(h.x * 100)) === sx && Math.sign(h.y) === sy);
+  function pocketOutline(outward, grow = 0) {
+    const pts = [];
+    const arc = (h, a, b) => {
+      const r = h.r + grow;
+      const a0 = Math.atan2(a[1] - h.y, a[0] - h.x), a1 = Math.atan2(b[1] - h.y, b[0] - h.x);
+      let d = a1 - a0; while (d <= 0) d += Math.PI * 2;
+      const mid = a0 + d / 2, mx = h.x + Math.cos(mid) * r, my = h.y + Math.sin(mid) * r;
+      const inside = Math.abs(mx) < A && Math.abs(my) < B;
+      if (inside === outward) d -= Math.PI * 2;
+      const n = 20;
+      for (let i = 0; i <= n; i++) { const t = a0 + d * i / n; pts.push(new THREE.Vector2(h.x + Math.cos(t) * r, h.y + Math.sin(t) * r)); }
+    };
+    const onY = (h, e, s) => { const r = h.r + grow; const dx = Math.sqrt(Math.max(0, r * r - (e - h.y) ** 2)); return [h.x + s * dx, e]; };
+    const onX = (h, e, s) => { const r = h.r + grow; const dy = Math.sqrt(Math.max(0, r * r - (e - h.x) ** 2)); return [e, h.y + s * dy]; };
+    const cLL = holeAt(-1, -1), cRL = holeAt(1, -1), cRU = holeAt(1, 1), cLU = holeAt(-1, 1), sL = holeAt(0, -1), sU = holeAt(0, 1);
+    arc(sL, onY(sL, -B, -1), onY(sL, -B, 1));
+    arc(cRL, onY(cRL, -B, -1), onX(cRL, A, 1));
+    arc(cRU, onX(cRU, A, -1), onY(cRU, B, -1));
+    arc(sU, onY(sU, B, 1), onY(sU, B, -1));
+    arc(cLU, onY(cLU, B, 1), onX(cLU, -A, -1));
+    arc(cLL, onX(cLL, -A, 1), onY(cLL, -B, 1));
+    return pts;
+  }
+  const flat = (shape, depth, y, mat, opts = {}) => {
+    const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 24, ...opts });
+    g.rotateX(Math.PI / 2); // forma (x, y) -> mesa (x, z); extrusão pra baixo
+    const m = new THREE.Mesh(g, mat);
+    m.position.y = y; m.castShadow = true; m.receiveShadow = true;
     root.add(m);
-  }
-  const cg = 0.075, sg = 0.06;
-  for (const sz of [-1, 1]) {
-    const z = sz * (W / 2 + cushionW / 2);
-    addCushion(-L / 2 + cg, -sg, z, 'x');
-    addCushion(sg, L / 2 - cg, z, 'x');
-  }
-  for (const sx of [-1, 1]) addCushion(-W / 2 + cg, W / 2 - cg, sx * (L / 2 + cushionW / 2), 'z');
+    return m;
+  };
+  // feltro com os furos de verdade
+  const feltShape = new THREE.Shape(pocketOutline(false));
+  flat(feltShape, 0.03, SURFACE_Y, feltMat).castShadow = false;
+  feltMat.map.repeat.set(1.7, 1.7);
+  if (feltMat.normalMap) feltMat.normalMap.repeat.set(1.7, 1.7);
 
-  // madeira em volta
-  const outerL = L + 2 * cushionW + 2 * rail, outerW = W + 2 * cushionW + 2 * rail;
+  // tabelas (borrachas) com bico chanfrado na boca das caçapas
+  const cushionH = 0.04;
+  function addCushion(a0, a1, b0, b1, z, along) {
+    // a: ponta na borda de dentro (bola), b: ponta na borda de fora
+    const s = Math.sign(z), zi = s * W / 2, zo = s * (W / 2 + cushionW);
+    const sh = new THREE.Shape([[a0, zi], [a1, zi], [b1, zo], [b0, zo]].map(([u, v]) => along === 'x' ? new THREE.Vector2(u, v) : new THREE.Vector2(v * L / W, u)));
+    const m = flat(sh, cushionH, SURFACE_Y + cushionH, cushionMat);
+    return m;
+  }
+  const cg = 0.075, sg = 0.062;
   for (const sz of [-1, 1]) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(outerL, 0.07, rail), woodMat);
-    m.position.set(0, SURFACE_Y + 0.01, sz * (W / 2 + cushionW + rail / 2)); m.castShadow = m.receiveShadow = true; root.add(m);
+    addCushion(-L / 2 + cg, -sg, -L / 2 + cg - 0.022, -sg - 0.012, sz * 1, 'x');
+    addCushion(sg, L / 2 - cg, sg + 0.012, L / 2 - cg + 0.022, sz * 1, 'x');
   }
   for (const sx of [-1, 1]) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(rail, 0.07, W + 2 * cushionW), woodMat);
-    m.position.set(sx * (L / 2 + cushionW + rail / 2), SURFACE_Y + 0.01, 0); m.castShadow = m.receiveShadow = true; root.add(m);
+    const sh = new THREE.Shape([
+      [sx * L / 2, -W / 2 + cg], [sx * L / 2, W / 2 - cg],
+      [sx * (L / 2 + cushionW), W / 2 - cg + 0.022], [sx * (L / 2 + cushionW), -W / 2 + cg - 0.022]
+    ].map(([u, v]) => new THREE.Vector2(u, v)));
+    flat(sh, cushionH, SURFACE_Y + cushionH, cushionMat);
   }
-  // corpo e pés
-  const body = new THREE.Mesh(new THREE.BoxGeometry(outerL - 0.04, 0.22, outerW - 0.04), woodMat);
-  body.position.y = SURFACE_Y - 0.14; body.castShadow = true; root.add(body);
+
+  // madeira em volta: moldura com os furos das caçapas (cantos arredondados)
+  const outerL = L + 2 * cushionW + 2 * rail, outerW = W + 2 * cushionW + 2 * rail;
+  {
+    const oA = outerL / 2, oB = outerW / 2, rc = 0.06;
+    const frame = new THREE.Shape();
+    frame.moveTo(-oA + rc, -oB); frame.lineTo(oA - rc, -oB); frame.quadraticCurveTo(oA, -oB, oA, -oB + rc);
+    frame.lineTo(oA, oB - rc); frame.quadraticCurveTo(oA, oB, oA - rc, oB); frame.lineTo(-oA + rc, oB);
+    frame.quadraticCurveTo(-oA, oB, -oA, oB - rc); frame.lineTo(-oA, -oB + rc); frame.quadraticCurveTo(-oA, -oB, -oA + rc, -oB);
+    frame.holes.push(new THREE.Path(pocketOutline(true, 0.004)));
+    const g = new THREE.ExtrudeGeometry(frame, { depth: 0.055, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 3, curveSegments: 24 });
+    g.rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(g, woodMat);
+    m.position.y = SURFACE_Y + 0.035; m.castShadow = m.receiveShadow = true;
+    root.add(m);
+    woodMat.map.repeat.set(1.2, 1.2);
+    // corpo (saia) com os furos atravessando
+    const bodyS = new THREE.Shape([[-oA + 0.02, -oB + 0.02], [oA - 0.02, -oB + 0.02], [oA - 0.02, oB - 0.02], [-oA + 0.02, oB - 0.02]].map(([x, y]) => new THREE.Vector2(x, y)));
+    for (const h of holes) { const p = new THREE.Path(); p.absarc(h.x, h.y, h.r + 0.004, 0, Math.PI * 2, true); bodyS.holes.push(p); }
+    const body = flat(bodyS, 0.2, SURFACE_Y - 0.03, woodMat);
+    body.receiveShadow = false;
+  }
+  // pés
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, SURFACE_Y - 0.2, 0.16), woodMat);
-    leg.position.set(sx * (outerL / 2 - 0.2), (SURFACE_Y - 0.2) / 2, sz * (outerW / 2 - 0.2)); leg.castShadow = true; root.add(leg);
+    leg.position.set(sx * (outerL / 2 - 0.22), (SURFACE_Y - 0.2) / 2, sz * (outerW / 2 - 0.22)); leg.castShadow = true; root.add(leg);
   }
-  // caçapas
-  const holeMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
-  for (const p of POCKETS) {
-    const hx = p.x + Math.sign(p.x) * (p.corner ? 0.012 : 0), hz = p.z + Math.sign(p.z) * 0.012;
-    for (const y of [SURFACE_Y + 0.0015, SURFACE_Y + 0.0461]) {
-      const hole = new THREE.Mesh(new THREE.CircleGeometry(p.r + 0.006, 28), holeMat);
-      hole.rotation.x = -Math.PI / 2;
-      hole.position.set(hx, y, hz);
-      root.add(hole);
-    }
-    const hole = { position: new THREE.Vector3(hx, 0, hz) };
-    const net = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.95, p.r * 0.6, 0.12, 16, 1, true), new THREE.MeshStandardMaterial({ color: '#2a1a10', side: THREE.DoubleSide }));
-    net.position.set(hole.position.x, SURFACE_Y - 0.09, hole.position.z);
-    root.add(net);
+  // caçapas: boca com arremate de couro, parede escura e o saquinho de rede embaixo
+  const linerMat = new THREE.MeshStandardMaterial({ color: '#2a1d16', roughness: 0.9, side: THREE.DoubleSide });
+  const capMat = new THREE.MeshStandardMaterial({ color: '#1e1512', roughness: 0.45, metalness: 0.1 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: '#c9a04a', roughness: 0.35, metalness: 0.9 });
+  const netMat = new THREE.MeshStandardMaterial({ color: '#4a3020', roughness: 1, side: THREE.DoubleSide, map: (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+    g.fillStyle = '#6b4a30'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#1a0f08'; g.lineWidth = 6;
+    for (let i = -64; i < 128; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 64, 64); g.stroke(); g.beginPath(); g.moveTo(i + 64, 0); g.lineTo(i, 64); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 2); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })() });
+  const holeCenters = [];
+  for (const h of holes) {
+    holeCenters.push(new THREE.Vector3(h.x, 0, h.y));
+    const out = Math.atan2(h.y, h.x); // direção pra fora da mesa
+    // parede do furo (da madeira até embaixo da saia)
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(h.r + 0.003, h.r + 0.003, 0.3, 28, 1, true), linerMat);
+    wall.position.set(h.x, SURFACE_Y - 0.11, h.y); root.add(wall);
+    // arremate de couro por cima da madeira (só no lado de fora da boca)
+    const span = h.corner ? Math.PI * 1.25 : Math.PI * 0.95;
+    const cap = new THREE.Mesh(new THREE.RingGeometry(h.r + 0.002, h.r + 0.045, 28, 1, -span / 2, span), capMat);
+    cap.rotation.x = -Math.PI / 2; cap.rotation.z = -out;
+    cap.position.set(h.x, SURFACE_Y + 0.0465, h.y); root.add(cap);
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(h.r + 0.006, 0.006, 8, 28, span), capMat);
+    lip.rotation.x = -Math.PI / 2; lip.rotation.z = -out - span / 2;
+    lip.position.set(h.x, SURFACE_Y + 0.046, h.y); root.add(lip);
+    // frisinho de latão
+    const tr = new THREE.Mesh(new THREE.TorusGeometry(h.r + 0.045, 0.004, 6, 28, span), brassMat);
+    tr.rotation.x = -Math.PI / 2; tr.rotation.z = -out - span / 2;
+    tr.position.set(h.x, SURFACE_Y + 0.047, h.y); root.add(tr);
+    // saquinho de rede pendurado embaixo
+    const bag = new THREE.Mesh(new THREE.LatheGeometry([
+      [h.r + 0.003, 0], [h.r + 0.012, -0.05], [h.r + 0.008, -0.11], [h.r * 0.6, -0.15], [0.001, -0.16]
+    ].map(([r, y]) => new THREE.Vector2(r, y)), 24), netMat);
+    bag.position.set(h.x, SURFACE_Y - 0.25, h.y); root.add(bag);
   }
   // diamantes
   const diaMat = new THREE.MeshStandardMaterial({ color: '#f5ecd0', roughness: 0.3, metalness: 0.2 });
@@ -186,8 +259,8 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
       const m = ballMeshes[b.n];
       if (b.potted) {
         if (!sinking.find(s => s.n === b.n) && m.visible && !immediate) {
-          const pk = POCKETS[b.pocket] || POCKETS[0];
-          sinking.push({ n: b.n, t: 0, from: m.position.clone(), to: new THREE.Vector3(pk.x, SURFACE_Y - 0.06, pk.z) });
+          const hc = holeCenters[b.pocket] || holeCenters[0];
+          sinking.push({ n: b.n, t: 0, from: m.position.clone(), to: new THREE.Vector3(hc.x, SURFACE_Y - 0.33, hc.z) });
         } else if (immediate) m.visible = false;
         continue;
       }
@@ -490,8 +563,10 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
       if (s.t === 0) SND.pocketDrop();
       s.t += dt * 4;
       const m = ballMeshes[s.n];
-      m.position.lerpVectors(s.from, s.to, Math.min(1, s.t));
-      m.scale.setScalar(Math.max(0.01, 1 - Math.max(0, s.t - 0.6)));
+      // primeiro escorrega até a boca, depois cai no saquinho
+      const k = Math.min(1, s.t);
+      if (k < 0.45) m.position.lerpVectors(s.from, tmpV.set(s.to.x, SURFACE_Y + R, s.to.z), k / 0.45);
+      else m.position.set(s.to.x, SURFACE_Y + R + (s.to.y - SURFACE_Y - R) * ((k - 0.45) / 0.55) ** 2, s.to.z);
       if (s.t >= 1.2) { m.visible = false; sinking.splice(i, 1); }
     }
     if (!active) return;

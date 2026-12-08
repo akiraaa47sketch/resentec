@@ -25,7 +25,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.35;
+renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 app.appendChild(renderer.domElement);
@@ -51,7 +51,7 @@ const bar = buildBar(scene);
   scene.position.set(0, 0, 0);
   scene.updateMatrixWorld(true);
   scene.environment = env;
-  scene.environmentIntensity = 0.45;
+  scene.environmentIntensity = 0.32;
   pm.dispose();
 }
 const $ = (id) => document.getElementById(id);

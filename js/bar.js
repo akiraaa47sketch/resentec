@@ -41,10 +41,10 @@ export function buildBar(scene) {
     brick: TX.pbrMaterial(TX.bricks(512, 512), [W / 3.2, (H - 1.1) / 1.6], { normal: 4, normalScale: 1.2, roughness: 1 }),
     plaster: TX.pbrMaterial(TX.plaster('#4a7a63', 256, 256), [5, 2], { normal: 2, normalScale: 0.5, roughness: 1 }),
     wainscot: TX.pbrMaterial(TX.wainscot('#5e351b', 512, 256, 8), [W / 2.4, 1], { normal: 2.5, roughness: 1 }),
-    ceiling: TX.pbrMaterial(TX.tinCeiling('#5a4636'), [W / 1.5, D / 1.5], { normal: 3, normalScale: 0.6, roughness: 1, metalness: 0.15 }),
+    ceiling: TX.pbrMaterial(TX.tinCeiling('#7d5f45'), [W / 1.5, D / 1.5], { normal: 3, normalScale: 0.6, roughness: 1, metalness: 0.15 }),
     beam: TX.pbrMaterial(TX.woodGrain('#3a2010', 256, 256), [1, 6], { normal: 2, roughness: 1 }),
     darkWood: TX.pbrMaterial(TX.woodGrain('#2e170a', 256, 256), [1, 1], { normal: 2, roughness: 0.9 }),
-    varnish: TX.pbrMaterial(TX.woodGrain('#4a230f', 512, 256), [1, 1], { normal: 1.5, normalScale: 0.5, roughness: 0.55 }),
+    varnish: TX.pbrMaterial(TX.woodGrain('#4a230f', 512, 256), [1, 1], { normal: 1.5, normalScale: 0.5, roughness: 0.7 }),
     counterFront: TX.pbrMaterial(TX.wainscot('#3b1e0e', 512, 256, 10), [2.2, 1], { normal: 3, roughness: 1 }),
     chairWood: TX.pbrMaterial(TX.woodGrain('#5a2f16', 256, 256), [1, 1], { normal: 1.5, normalScale: 0.6, roughness: 0.75 }),
     redLeather: TX.pbrMaterial(TX.leather('#7a1a1a'), [3, 3], { normal: 2, normalScale: 0.6, roughness: 1 }),
@@ -94,8 +94,8 @@ export function buildBar(scene) {
   }
 
   // ---------------------------------------------------------------- iluminação
-  scene.add(new THREE.HemisphereLight(0xffe6c8, 0x4a2c18, 1.35));
-  scene.add(new THREE.AmbientLight(0x6a4a33, 0.9));
+  scene.add(new THREE.HemisphereLight(0xffe6c8, 0x4a2c18, 0.85));
+  scene.add(new THREE.AmbientLight(0x6a4a33, 0.45));
 
   // luminária pendente de esmalte (sino)
   const bellGeo = lathe(smoothProfile([[0.24, -0.2], [0.2, -0.16], [0.12, -0.07], [0.06, -0.02], [0.02, 0.0]], 16), 28);
@@ -121,7 +121,7 @@ export function buildBar(scene) {
     for (const sx of [-0.7, 0.7]) g.add(mesh(new THREE.CylinderGeometry(0.005, 0.005, H - 1.89), M.black, { x: sx, y: (H + 1.89) / 2, cast: false }));
     g.position.copy(POOL_POS);
     scene.add(g);
-    const spot = new THREE.SpotLight(0xfff0d0, 38, 6, Math.PI / 3.2, 0.5, 1.6);
+    const spot = new THREE.SpotLight(0xfff0d0, 20, 6, Math.PI / 3.2, 0.5, 1.6);
     spot.position.set(POOL_POS.x, 1.74, POOL_POS.z);
     spot.target.position.set(POOL_POS.x, 0, POOL_POS.z);
     spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0004; spot.shadow.normalBias = 0.02; spot.shadow.camera.near = 0.2;
@@ -130,7 +130,7 @@ export function buildBar(scene) {
   // luz do truco
   {
     const y = hangingLamp(TRUCO_POS.x, TRUCO_POS.z, 1.35);
-    const spot = new THREE.SpotLight(0xffd9a0, 22, 6, Math.PI / 2.8, 0.6, 1.5);
+    const spot = new THREE.SpotLight(0xffd9a0, 13, 6, Math.PI / 2.8, 0.6, 1.5);
     spot.position.set(TRUCO_POS.x, y, TRUCO_POS.z);
     spot.target.position.set(TRUCO_POS.x, 0, TRUCO_POS.z);
     spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0004; spot.shadow.normalBias = 0.02; spot.shadow.camera.near = 0.2;
@@ -139,7 +139,7 @@ export function buildBar(scene) {
   // luzes do balcão
   for (const x of [-5, -2.4, 0.2]) {
     const y = hangingLamp(x, -4.25, 1.0, 0xffc070);
-    const pl = new THREE.PointLight(0xffb060, 4, 5, 1.6);
+    const pl = new THREE.PointLight(0xffb060, 3, 5, 1.6);
     pl.position.set(x, y - 0.05, -4.25);
     scene.add(pl);
   }
@@ -495,7 +495,7 @@ export function buildBar(scene) {
     g.add(mesh(plafonGlobe, plafonMat, { y: H - 0.07 + 0.29, cast: false }));
     g.position.set(x, 0, z);
     scene.add(g);
-    const pl = new THREE.PointLight(0xffe4c4, 14, 13, 1.2);
+    const pl = new THREE.PointLight(0xffe4c4, 8, 13, 1.2);
     pl.position.set(x, H - 0.3, z);
     scene.add(pl);
   }

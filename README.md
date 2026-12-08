@@ -3,7 +3,7 @@
 Um bar 3D em primeira pessoa (three.js, sem build), bem iluminado, com mesas pra sentar,
 balcão com cardápio, TV, jukebox e um monte de jogo:
 
-- **Sinuca 3D**: bola 8 contra o **Billy** (bot que simula as tacadas antes de jogar) ou treino livre.
+- **Sinuca 3D** (mesa com caçapas de verdade, boca de couro e saquinho de rede): bola 8 contra o **Billy** (bot que simula as tacadas antes de jogar) ou treino livre.
 - **Mesa de truco**: Truco Paulista contra a turma do trutec, **Jailson**, **João** e **Thiago**,
   em 2 x 2 ou 1 x 1. As regras e os bots foram portados do trutec: manilha pela vira, melou,
   truco/seis/nove/doze, carta escondida, mão de 11 e mão de ferro.
@@ -111,7 +111,8 @@ js/avatarOptions.js     catálogo da personalização e visual salvo
 js/customizer.js        tela de personalização
 js/people.js            NPCs (usam o avatar)
 js/toon.js              contorno de desenho (passe de tela cheia pela profundidade)
-js/textures.js, audio.js
+js/textures.js          texturas procedurais em estilo cartoon (tons chapados + traço de nanquim)
+js/audio.js
 js/pool*.js             sinuca
 js/truco/               truco (regras e bots portados do trutec)
 js/games/common.js      tabuleiro, HUD e animações compartilhadas
