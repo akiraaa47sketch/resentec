@@ -24,7 +24,7 @@ export const TABS = [
   },
   {
     id: 'cabelo', label: 'Cabelo', groups: [
-      { key: 'hair', label: 'Corte', options: [['curto', 'Curto'], ['raspado', 'Raspado'], ['topete', 'Topete'], ['franja', 'Franja'], ['cacheado', 'Cacheado'], ['black', 'Black power'], ['moicano', 'Moicano'], ['longo', 'Longo liso'], ['ondulado', 'Longo ondulado'], ['cacheadoLongo', 'Longo cacheado'], ['rabo', 'Rabo de cavalo'], ['coque', 'Coque'], ['chiquinha', 'Maria-chiquinha'], ['dread', 'Dread'], ['calvo', 'Calvo'], ['careca', 'Careca']] },
+      { key: 'hair', label: 'Corte', options: [['curto', 'Social'], ['topete', 'Topete'], ['espetado', 'Espetado'], ['baguncado', 'Bagunçado'], ['franja', 'Joãozinho'], ['raspado', 'Raspado'], ['cacheado', 'Cacheado'], ['black', 'Black power'], ['moicano', 'Moicano'], ['punk', 'Punk de lado'], ['juba', 'Juba'], ['longo', 'Longo liso'], ['liso', 'Liso reto'], ['ondulado', 'Longo de lado'], ['repicado', 'Repicado'], ['chanel', 'Chanel com tiara'], ['cacheadoLongo', 'Longo cacheado'], ['rabo', 'Rabo de cavalo'], ['coque', 'Coque'], ['chiquinha', 'Maria-chiquinha'], ['dread', 'Dread'], ['calvo', 'Calvo'], ['careca', 'Careca']] },
       { key: 'hairColor', label: 'Cor', colors: HAIR_COLORS }
     ]
   },

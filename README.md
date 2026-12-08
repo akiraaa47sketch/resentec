@@ -31,9 +31,12 @@ Para abrir a personalização, use o botão **Personagem** na tela inicial, a te
 canto da tela. Dá pra escolher:
 - **Rosto**: pele, olhos (8 tipos, ou "sem rosto" como boneco de vitrine), cor dos olhos, sobrancelha, nariz, boca, barba e detalhes
   (sardas, bochechas, pinta, cicatriz, olheiras, batom).
-- **Cabelo**: 16 cortes (curto, raspado em degradê, topete, franja, cacheado, black power, moicano,
-  longo liso, longo ondulado, longo cacheado, rabo de cavalo, coque, maria-chiquinha, dread, calvo,
-  careca) e 14 cores.
+- **Cabelo**: 23 cortes e 14 cores. 14 deles são modelos 3D de verdade (pacotes CC0 do Quaternius,
+  encaixados na cabeção do boneco): social, topete, espetado, bagunçado, joãozinho, moicano, punk de
+  lado, juba, longo liso, liso reto, longo de lado, repicado, chanel com tiara e rabo de cavalo.
+  Os outros continuam modelados no código: raspado em degradê, cacheado, black power, longo
+  cacheado, coque, maria-chiquinha, dread, calvo e careca. De chapéu, o cabelo fica achatado
+  embaixo da copa e o resto continua caindo.
 - **Chapéu**: boné, boné pra trás, gorro, palha, fedora, cartola, bucket e bandana.
 - **Óculos**: redondo, quadrado, nerd, aviador escuro, óculos escuro, gatinho, coração e monóculo,
   com a cor da armação.
@@ -187,6 +190,7 @@ js/avatarParts.js       cabelos, chapéus, óculos, brincos, acessórios e golas
 js/avatarFace.js        rosto desenhado (olhos, boca, nariz, barba, detalhes)
 js/avatarOptions.js     catálogo da personalização e visual salvo
 js/customizer.js        tela de personalização
+js/hairModels.js        carrega os cabelos 3D (assets/cabelos)
 js/people.js            NPCs (usam o avatar)
 js/toon.js              contorno de desenho (passe de tela cheia pela profundidade)
 js/textures.js          texturas procedurais em estilo cartoon (tons chapados + traço de nanquim)
@@ -201,4 +205,5 @@ js/games/pingpong.js    ping pong
 vendor/                 three.js r170 + BufferGeometryUtils e Reflector (MIT)
 assets/                 sons de carta (do trutec; cartas: Kenney, CC0)
 assets/sons/            efeitos sonoros (créditos em assets/sons/CREDITOS.md)
+assets/cabelos/         cabelos 3D (Quaternius, CC0; créditos em assets/cabelos/CREDITOS.md)
 ```
