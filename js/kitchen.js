@@ -104,9 +104,13 @@ export function buildKitchen(scene, ctx) {
       leaves.push({ pivot, side, ang: 0, vel: 0 });
     }
   }
+  let wasNear = false;
+  // devolve true no instante em que a porta começa a abrir (pra tocar o rangido)
   function updateDoor(p, dt) {
     const mx = (DOOR.x0 + DOOR.x1) / 2;
     const near = Math.abs(p.x - mx) < 1.0 && Math.abs(p.z - K.maxZ) < 1.25;
+    const opened = near && !wasNear;
+    wasNear = near;
     // abre pro lado contrário de onde a pessoa está (empurra)
     const dir = p.z > K.maxZ ? -1 : 1;
     for (const l of leaves) {
@@ -116,6 +120,7 @@ export function buildKitchen(scene, ctx) {
       l.ang += l.vel * dt;
       l.pivot.rotation.y = l.ang;
     }
+    return opened;
   }
 
   // ---------------------------------------------------------------- bancada norte com pia

@@ -115,6 +115,15 @@ Botão **Gráficos** na tela inicial, o ⚙️ no canto ou a tecla **G**. Tem:
 
 Fica tudo salvo no navegador.
 
+### Sons
+Passos que mudam de som na madeira e no piso de cerâmica (cozinha e xadrez do chão), burburinho do
+bar ao fundo (abafado quando você está na cozinha), zumbido da geladeira, rangido da porta vaivém,
+coqueteleira chacoalhando, goles, arrotos depois do copão, tosse quando o drink é miserável demais ou
+o cigarro pega forte, isqueiro, torneira, rolha, moeda no balcão, peças de madeira no xadrez/damas e
+pedras de dominó. Tudo gravação real, com licença livre — veja `assets/sons/CREDITOS.md`
+(Oculus Audio Pack, CC BY 4.0; Kenney e outros, CC0). Se algum arquivo não carregar, o jogo cai
+pro som sintetizado.
+
 ### Jukebox
 Cole um link do SoundCloud (música ou playlist) e toque pelo player oficial do SoundCloud.
 O volume baixa conforme você se afasta. Também tem a "música da casa" (bossa gerada na hora).
@@ -181,7 +190,7 @@ js/customizer.js        tela de personalização
 js/people.js            NPCs (usam o avatar)
 js/toon.js              contorno de desenho (passe de tela cheia pela profundidade)
 js/textures.js          texturas procedurais em estilo cartoon (tons chapados + traço de nanquim)
-js/audio.js
+js/audio.js             sons (amostras + sintetizados), ambiente e passos
 js/pool*.js             sinuca (pool-physics.js: física com efeito, roda no node também)
 js/truco/               truco (regras e bots portados do trutec)
 js/games/common.js      tabuleiro, HUD e animações compartilhadas
@@ -191,4 +200,5 @@ js/games/domino*.js     dominó
 js/games/pingpong.js    ping pong
 vendor/                 three.js r170 + BufferGeometryUtils e Reflector (MIT)
 assets/                 sons de carta (do trutec; cartas: Kenney, CC0)
+assets/sons/            efeitos sonoros (créditos em assets/sons/CREDITOS.md)
 ```

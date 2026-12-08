@@ -22,7 +22,7 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
   let sel = 0;
   const world = [];          // { item, mesh }
   let anim = null;           // { kind, t, dur, at, done, apply, target }
-  let shaking = false, useHeld = false, rattleT = 0;
+  let shaking = false, useHeld = false, rattleT = 0, shakeSnd = null;
   let heldMesh = null, heldKey = '';
   let target = null;         // item do mundo na mira
   let active = true;
@@ -335,6 +335,9 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
         const k = it.misery >= 3 && Math.random() < 0.6 ? 'miseria' : it.alc >= 2.5 ? 'fogo' : it.alc >= 1.2 ? 'forte' : it.alc > 0 ? 'leve' : it.alc < 0 ? 'corta' : 'zero';
         const left = it.goles ? `${it.goles} gole${it.goles > 1 ? 's' : ''}` : 'acabou';
         toast(`${it.name}: ${pickMsg(k)} (${left}) — ${fx.levelName()}`, 2600);
+        // acabou o copo (ou o drink era um crime): arroto / tossida
+        if (!it.goles && Math.random() < 0.6) setTimeout(() => SND.burp(), 900);
+        else if (it.misery >= 4 && Math.random() < 0.4) setTimeout(() => SND.cough(0.5), 700);
         if (!it.goles) emptyGlass(it);
         changed();
       });
@@ -349,6 +352,8 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
         SND.gulp();
         const k = (I.mis || 0) >= 2 && Math.random() < 0.5 ? 'miseria' : I.teor >= 2.5 ? 'fogo' : I.teor >= 1.2 ? 'forte' : I.teor > 0 ? 'leve' : I.teor < 0 ? 'corta' : 'zero';
         toast(`${it.type === 'bottle' ? 'Gole no gargalo' : 'Gole'} de ${I.short || I.name}: ${pickMsg(k)} — ${fx.levelName()}`, 2600);
+        if (I.teor >= 3 && Math.random() < 0.35) setTimeout(() => SND.cough(0.45), 800);
+        else if (Math.random() < 0.15) setTimeout(() => SND.burp(0.6), 900);
         if (it.type === 'mixer' && it.doses <= 0) removeSel();
         else { if (it.type === 'bottle' && it.doses <= 0) it.name = `${I.short} (vazia)`; changed(); }
       });
@@ -403,7 +408,7 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
     placeWorld(it, p, yaw);
     slots[sel] = null;
     changed();
-    SND.clink(p.y > 0.3 ? 0.18 : 0.08);
+    SND.placeItem(it.type === 'glass' && it.shape === 'copao' ? 'copao' : it.type === 'smoke' || it.type === 'mixer' ? 'soft' : 'glass');
     toast(p.y > 0.3 ? `Guardou ${it.name} em cima da bancada.` : `Largou ${it.name} no chão.`, 1600);
   }
 
@@ -438,10 +443,10 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
       return true;
     }
     if (id === 'sink') {
-      if (held && held.type === 'glass' && held.goles) { emptyGlass(held); changed(); SND.pour(0.5); toast('Jogou na pia. Desperdício!', 1600); return true; }
-      if (held && held.type === 'shaker' && totalDoses(held.contents)) { held.contents = {}; held.shaken = 0; changed(); SND.pour(0.5); toast('Lavou a coqueteleira.', 1600); return true; }
-      if (held && held.type === 'bottle' && held.doses) { held.doses = 0; held.name = `${ingredient(held.id).short} (vazia)`; changed(); SND.pour(0.9); toast('Esvaziou a garrafa na pia. O Seu Zé chorou.', 2000); return true; }
-      SND.pour(0.5); SND.gulp();
+      if (held && held.type === 'glass' && held.goles) { emptyGlass(held); changed(); SND.sink(); toast('Jogou na pia. Desperdício!', 1600); return true; }
+      if (held && held.type === 'shaker' && totalDoses(held.contents)) { held.contents = {}; held.shaken = 0; changed(); SND.sink(); toast('Lavou a coqueteleira.', 1600); return true; }
+      if (held && held.type === 'bottle' && held.doses) { held.doses = 0; held.name = `${ingredient(held.id).short} (vazia)`; changed(); SND.sink(); toast('Esvaziou a garrafa na pia. O Seu Zé chorou.', 2000); return true; }
+      SND.sink(); setTimeout(() => SND.gulp(), 1200);
       fx.addAlcohol(-0.4);
       toast(`Bebeu água da torneira. Gosto de cano. — ${fx.levelName()}`, 2200);
       return true;
@@ -474,7 +479,7 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
       b.innerHTML = `<span class="pk-ic" style="background:${it.color}">${it.emoji}</span><span class="pk-nm">${it.name}</span><small>${strength} · miséria ${'🤤'.repeat(Math.max(1, Math.round(it.mis)))}</small>`;
       b.onclick = () => {
         const item = kind === 'shelf' ? newBottle(it.id) : newMixer(it.id);
-        if (add(item)) { SND.play('ok', 0.4); toast(`Pegou ${it.name}.`, 1500); renderPickerFoot(); }
+        if (add(item)) { if (kind === 'shelf') SND.cork(); else SND.play('ok', 0.4); toast(`Pegou ${it.name}.`, 1500); renderPickerFoot(); }
         else SND.play('err', 0.4);
       };
       grid.appendChild(b);
@@ -506,11 +511,13 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
     if (shaking && it && it.type === 'shaker' && useHeld) {
       const before = it.shaken;
       it.shaken = Math.min(1, it.shaken + dt / 2.2);
-      rattleT -= dt;
-      if (rattleT <= 0) { rattleT = 0.16; SND.rattle(); }
+      // chacoalhar: o sample em loop; sem ele, os cliques sintetizados
+      if (!shakeSnd) shakeSnd = SND.loop('shake', 0.6);
+      if (!shakeSnd) { rattleT -= dt; if (rattleT <= 0) { rattleT = 0.16; SND.rattle(); } }
       if (before < 1 && it.shaken >= 1) { toast('Batido! Agora olha pro copão e aperta E pra servir.', 2600); SND.clink(0.2); }
       if (Math.random() < dt * 4) renderHud();
     } else if (shaking && (!it || it.type !== 'shaker')) shaking = false;
+    if (shakeSnd && !shaking) { shakeSnd.stop(0.2); shakeSnd = null; }
     if (!heldMesh) return;
     // pose da mão
     const rest = restPos(it);

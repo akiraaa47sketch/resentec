@@ -151,7 +151,7 @@ export function createDomino({ scene, camera, dom, rig, pos, topY, opponent, onE
         let c = DM.botChoose(s, 1), drew = 0;
         while (!c && s.stock.length) { DM.draw(s, 1); drew++; c = DM.botChoose(s, 1); }
         if (drew) { toast(`${NAME} comprou ${drew} pedra${drew > 1 ? 's' : ''}`); layoutHands(); await sleep(500); }
-        if (c) { DM.play(s, 1, c.t.id, c.side); SND.playCard(); }
+        if (c) { DM.play(s, 1, c.t.id, c.side); SND.dominoClack(); }
         else { DM.pass(s, 1); toast(`${NAME} passou`); }
         layoutChain(); layoutHands();
       } else {
@@ -166,7 +166,7 @@ export function createDomino({ scene, camera, dom, rig, pos, topY, opponent, onE
         if (s !== round || !active) return;
         busy = true;
         DM.play(s, 0, choice.id, choice.side);
-        SND.playCard();
+        SND.dominoClack();
         clearGhosts();
         layoutChain(); layoutHands();
       }

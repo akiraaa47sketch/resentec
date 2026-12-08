@@ -128,6 +128,13 @@ function thirdCamera() {
   return true;
 }
 
+// piso: tábua no salão; piso frio na cozinha e no xadrez em frente ao balcão
+let stepPhase = 0;
+function floorAt(p) {
+  if (p.z < ROOM.minZ) return 'tile';
+  if (Math.abs(p.x + 2.4) < 4.5 && Math.abs(p.z + 3.5) < 1.3) return 'tile';
+  return 'wood';
+}
 function collide(p) {
   if (p.z < ROOM.minZ) { // na cozinha (ou passando pela porta)
     p.x = Math.max(KITCHEN.minX + RADIUS, Math.min(KITCHEN.maxX - RADIUS, p.x));
@@ -517,6 +524,9 @@ function frame() {
       player.pos.x += (-sin * f + cos * s) * speed;
       player.pos.z += (-cos * f - sin * s) * speed;
       player.bob += dt * (keys.ShiftLeft ? 13 : 9);
+      // um passo a cada meia volta do balanço da cabeça
+      const ph = Math.floor(player.bob / Math.PI);
+      if (ph !== stepPhase) { stepPhase = ph; SND.step(floorAt(player.pos), keys.ShiftLeft || keys.ShiftRight); }
     }
     collide(player.pos);
     // boneco: anda pra onde está indo
@@ -545,7 +555,9 @@ function frame() {
     camera.quaternion.slerpQuaternions(leaveFrom.quat, goalQ, e);
     if (k >= 1) { state = 'walk'; walkCamera(); showWalkUi(); }
   }
-  bar.kitchen.updateDoor(player.pos, dt);
+  if (bar.kitchen.updateDoor(player.pos, dt)) SND.creak(0.35);
+  // ambiente: burburinho do salão (abafado na cozinha) e a geladeira zumbindo
+  if (state !== 'intro') SND.ambience(player.pos.z < ROOM.minZ - 0.3 ? 'kitchen' : 'bar', Math.hypot(player.pos.x - 9.75, player.pos.z + 9.98));
   inv.update(dt, t, { enabled: state === 'walk' || state === 'seated' });
   if (state === 'walk' || state === 'seated') {
     focus = findFocus();
