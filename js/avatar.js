@@ -278,7 +278,8 @@ export function createAvatar(look = DEFAULT_LOOK, opts = {}) {
   headS.add(headMesh);
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.07, 0.09, 18), M.skin);
   bones.head.add(neck);
-  const faceCanvas = [document.createElement('canvas'), document.createElement('canvas')];
+  // três quadros do rosto: aberto, pálpebra no meio, fechado (o piscar alterna entre eles)
+  const faceCanvas = [0, 1, 2].map(() => document.createElement('canvas'));
   const faceTex = faceCanvas.map(c => { c.width = c.height = 512; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
   const faceMat = new THREE.MeshStandardMaterial({ map: faceTex[0], transparent: true, roughness: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const face = new THREE.Mesh(faceGeo(), faceMat);
@@ -407,8 +408,7 @@ export function createAvatar(look = DEFAULT_LOOK, opts = {}) {
     scale = HEIGHT_K[L.height] ?? 1;
     body.scale.setScalar(scale);
     buildBody();
-    drawFace(faceCanvas[0], L, false); drawFace(faceCanvas[1], L, true);
-    faceTex[0].needsUpdate = faceTex[1].needsUpdate = true;
+    [0, 0.55, 1].forEach((b, i) => { drawFace(faceCanvas[i], L, b); faceTex[i].needsUpdate = true; });
     disposeTree(headParts); disposeTree(chestParts);
     const hat = buildHat(HEAD, L);
     if (hat) headParts.add(hat.object);
@@ -553,11 +553,16 @@ export function createAvatar(look = DEFAULT_LOOK, opts = {}) {
     hb.rotation.x += (pitch - hb.rotation.x) * kk;
     hb.rotation.z += (roll - hb.rotation.z) * kk;
     // piscar
+    // piscar: pálpebra desce (meio → fechado) e sobe (meio → aberto); às vezes pisca duas vezes
     if (blinkT < 0 && t > nextBlink) blinkT = 0;
     if (blinkT >= 0) {
       blinkT += dt;
-      faceMat.map = faceTex[1];
-      if (blinkT > 0.13) { blinkT = -1; nextBlink = t + 1.8 + Math.random() * 4; faceMat.map = faceTex[0]; }
+      const f = blinkT < 0.05 ? 1 : blinkT < 0.13 ? 2 : blinkT < 0.2 ? 1 : 0;
+      faceMat.map = faceTex[f];
+      if (blinkT >= 0.2) {
+        blinkT = -1; faceMat.map = faceTex[0];
+        nextBlink = Math.random() < 0.18 ? t + 0.12 : t + 2 + Math.random() * 3.5;
+      }
     }
   }
 
