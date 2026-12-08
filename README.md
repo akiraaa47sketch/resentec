@@ -20,6 +20,10 @@ balcão com cardápio, cozinha pra inventar drink, cantinho da TV com sofá, juk
 
 O truco não tem mais as vozes gritando "truco/seis/nove/doze"; os pedidos aparecem nos balões.
 
+Os móveis são modelos 3D CC0 com cara de brinquedo (KayKit e Quaternius), recoloridos pro clima do
+bar: cadeiras, mesas, banquetas, sofá, poltrona, luminárias e plantas. Na cozinha entram a geladeira
+retrô, o fogão com coifa, a bancada de armários com pia, a mesa de trabalho, os potes e os caixotes de feira.
+
 Vencer rende dinheiro (fica salvo no navegador) pra gastar no balcão.
 
 ### Seu personagem
@@ -194,6 +198,7 @@ js/avatarFace.js        rosto desenhado (olhos, boca, nariz, barba, detalhes)
 js/avatarOptions.js     catálogo da personalização e visual salvo
 js/customizer.js        tela de personalização
 js/hairModels.js        carrega os cabelos 3D (assets/cabelos)
+js/models.js            carrega os móveis 3D (assets/modelos), encaixa no tamanho e recolore
 js/people.js            NPCs (usam o avatar)
 js/toon.js              contorno de desenho (passe de tela cheia pela profundidade)
 js/textures.js          texturas procedurais em estilo cartoon (tons chapados + traço de nanquim)
@@ -205,8 +210,9 @@ js/games/chess*.js      xadrez (motor + mesa 3D)
 js/games/checkers*.js   damas
 js/games/domino*.js     dominó
 js/games/pingpong.js    ping pong
-vendor/                 three.js r170 + BufferGeometryUtils e Reflector (MIT)
+vendor/                 three.js r170 + BufferGeometryUtils, Reflector e GLTFLoader (MIT)
 assets/                 sons de carta (do trutec; cartas: Kenney, CC0)
 assets/sons/            efeitos sonoros (créditos em assets/sons/CREDITOS.md)
 assets/cabelos/         cabelos 3D (Quaternius, CC0; créditos em assets/cabelos/CREDITOS.md)
+assets/modelos/         móveis 3D (KayKit e Quaternius, CC0; créditos em assets/modelos/CREDITOS.md)
 ```
