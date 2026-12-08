@@ -240,7 +240,9 @@ export function createFx({ scene, camera, renderer, toast, onBlackout }) {
       ghost.style.transform = `translate(${off}px, ${Math.cos(t * 0.7) * 8 * a}px) scale(1.02)`;
       ghost.style.opacity = ((a - 0.45) * 0.9).toFixed(2);
     },
-    refreshStatus
+    refreshStatus,
+    // 3ª pessoa: esconde a mão com cigarro presa na câmera
+    setViewVisible(v) { view.visible = v; }
   };
   refreshStatus();
   return fx;

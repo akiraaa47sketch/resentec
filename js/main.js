@@ -14,6 +14,9 @@ import { createTV } from './tv.js';
 import { createJukebox } from './jukebox.js';
 import { wallet } from './wallet.js';
 import * as SND from './audio.js';
+import { loadAvatarBase, createAvatar } from './avatar.js';
+import { loadPlayerLook, savePlayerLook } from './avatarOptions.js';
+import { createCustomizer } from './customizer.js';
 
 const app = document.getElementById('app');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -34,6 +37,8 @@ scene.fog = new THREE.Fog('#1a100a', 14, 34);
 const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.03, 60);
 camera.position.set(0, 1.65, 8.5);
 
+{ const lm = document.getElementById('loading-msg'); if (lm) lm.textContent = 'chamando a galera…'; }
+await loadAvatarBase();
 const bar = buildBar(scene);
 
 // reflexos: um mapa de ambiente tirado do próprio bar (cromados, vidro, verniz)
@@ -95,7 +100,7 @@ wallet.onChange((m, delta, why) => {
 const player = { pos: new THREE.Vector3(0, 0, 8.5), yaw: 0, pitch: -0.05, bob: 0 };
 const EYE = 1.62, RADIUS = 0.28;
 const keys = {};
-// 'intro' | 'walk' | 'seated' | 'menu' | 'panel' | 'leaving' | id de minigame
+// 'intro' | 'walk' | 'seated' | 'menu' | 'panel' | 'custom' | 'leaving' | id de minigame
 let state = 'intro';
 let leaveT = 0;
 const leaveFrom = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
@@ -104,10 +109,30 @@ let seated = null;          // { seat, standPos, standYaw }
 let afterOverlay = 'walk';  // pra onde volta quando fecha menu/painel
 
 function walkCamera() {
-  const eye = seated ? seated.seat.eye : EYE + Math.sin(player.bob) * 0.025;
-  camera.position.set(player.pos.x, eye, player.pos.z);
   camera.rotation.order = 'YXZ';
   camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+  thirdActive = thirdPerson && thirdCamera();
+  if (thirdActive) return;
+  const eye = seated ? seated.seat.eye : EYE + Math.sin(player.bob) * 0.025;
+  camera.position.set(player.pos.x, eye, player.pos.z);
+}
+// 3ª pessoa: câmera atrás e um pouco à direita do boneco, sem sair da sala
+let thirdPerson = false, thirdActive = false;
+const camDist = 3.1;
+function thirdCamera() {
+  const pivot = new THREE.Vector3(player.pos.x, seated ? seated.seat.eye + 0.3 : 1.85, player.pos.z);
+  const fwd = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
+  const right = new THREE.Vector3(1, 0, 0).applyEuler(camera.rotation);
+  let d = camDist;
+  const p = new THREE.Vector3();
+  for (let i = 0; i < 12; i++) {
+    p.copy(pivot).addScaledVector(fwd, -d).addScaledVector(right, 0.5 * d / camDist);
+    if (p.x > ROOM.minX + 0.2 && p.x < ROOM.maxX - 0.2 && p.z > ROOM.minZ + 0.2 && p.z < ROOM.maxZ - 0.2 && p.y > 0.25 && p.y < ROOM.h - 0.15) break;
+    d *= 0.82;
+  }
+  if (d < 1.3) return false; // sem espaço atrás (parede): fica em 1ª pessoa
+  camera.position.copy(p);
+  return true;
 }
 
 function collide(p) {
@@ -169,11 +194,13 @@ function hideWalkUi() {
   document.exitPointerLock && document.exitPointerLock();
   $('walk-hud').classList.add('hidden');
   $('touch-ui').classList.add('hidden');
+  $('hud-custom').classList.add('hidden'); $('hud-cam').classList.add('hidden');
   for (const k in keys) keys[k] = false;
 }
 function showWalkUi() {
   $('walk-hud').classList.remove('hidden');
   if (isTouch) $('touch-ui').classList.remove('hidden');
+  $('hud-custom').classList.remove('hidden'); $('hud-cam').classList.remove('hidden');
   $('pause-hint').classList.toggle('hidden', isTouch || document.pointerLockElement === dom);
 }
 
@@ -214,6 +241,9 @@ function sitDown(seat) {
   player.pos.set(seat.pos.x, 0, seat.pos.z);
   player.yaw = seat.yaw; player.pitch = seat.pitch ?? -0.12;
   state = 'seated';
+  me.setPose('sit', { seatY: Math.max(0.42, seat.eye - 0.68), table: null });
+  me.group.position.set(seat.pos.x, 0, seat.pos.z);
+  me.group.rotation.y = seat.yaw + Math.PI;
   toast(isTouch ? 'Sentou. Toque em E pra levantar.' : 'Sentou. E (sem nada na mira) ou Esc pra levantar · F fuma', 2600);
 }
 function standUp() {
@@ -231,12 +261,14 @@ function standUp() {
   collide(player.pos);
   seated = null;
   state = 'walk';
+  me.setPose('stand');
+  meYaw = player.yaw + Math.PI;
 }
 
 // ---------------------------------------------------------------- minigames
 const games = {};
 function startMinigame(which) {
-  if (seated) { player.pos.copy(seated.standPos); seated = null; }
+  if (seated) { player.pos.copy(seated.standPos); seated = null; me.setPose('stand'); }
   state = which;
   hideWalkUi();
   rig.reset();
@@ -287,6 +319,41 @@ for (const c of CATALOG) for (const it of c.items) MENU_CAT.set(it.id, c.cat);
 const tv = createTV({ tv: bar.tv, toast });
 const juke = createJukebox({ jukebox: jukeboxIt, toast, getListener: () => player.pos });
 
+// ---------------------------------------------------------------- seu personagem
+let playerLook = loadPlayerLook();
+const me = createAvatar(playerLook, { seated: false });
+scene.add(me.group);
+let meYaw = Math.PI;
+const customizer = createCustomizer({ renderer });
+function openCustomizer() {
+  if (state !== 'walk' && state !== 'seated' && state !== 'intro') return;
+  const from = state;
+  state = 'custom';
+  hideWalkUi();
+  $('intro').classList.add('hidden');
+  $('hud-top').classList.add('hidden');
+  customizer.show(playerLook, (L) => {
+    playerLook = L;
+    savePlayerLook(L);
+    me.setLook(L);
+    state = from;
+    if (from === 'intro') { $('intro').classList.remove('hidden'); return; }
+    $('hud-top').classList.remove('hidden');
+    showWalkUi();
+    if (!isTouch && dom.requestPointerLock) { try { const r = dom.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* precisa de clique */ } }
+    toast(thirdPerson ? 'Visual novo!' : 'Visual novo! Aperta V pra se ver em 3ª pessoa.', 2600);
+  });
+}
+function toggleThird() {
+  if (state !== 'walk' && state !== 'seated') return;
+  thirdPerson = !thirdPerson;
+  if (!seated) meYaw = player.yaw + Math.PI;
+  toast(thirdPerson ? 'Câmera em 3ª pessoa (V volta)' : 'Câmera em 1ª pessoa', 1500);
+}
+$('btn-custom').addEventListener('click', () => openCustomizer());
+$('hud-custom').addEventListener('click', () => openCustomizer());
+$('hud-cam').addEventListener('click', () => toggleThird());
+
 // ---------------------------------------------------------------- input
 document.addEventListener('keydown', (e) => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
@@ -294,6 +361,8 @@ document.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (e.code === 'KeyE') interact();
   if (e.code === 'KeyF' && (state === 'walk' || state === 'seated')) fx.drag();
+  if (e.code === 'KeyV') toggleThird();
+  if (e.code === 'KeyC' && (state === 'walk' || state === 'seated')) openCustomizer();
   if (e.code === 'Escape') {
     if (state === 'panel') { tv.close(); juke.close(); }
     else if (state === 'seated') standUp();
@@ -362,7 +431,7 @@ function enterBar() {
 }
 $('btn-enter').addEventListener('click', () => {
   enterBar();
-  toast('Bem-vindo ao Resentec! Balcão no fundo, sinuca e TV à esquerda, truco e jukebox à direita, jogos de mesa e ping pong aqui na entrada.', 4500);
+  toast((playerLook.name ? `Fala, ${playerLook.name}! ` : '') + 'Bem-vindo ao Resentec! Balcão no fundo, sinuca e TV à esquerda, truco e jukebox à direita, jogos de mesa e ping pong aqui na entrada.', 4500);
 });
 
 window.addEventListener('resize', () => {
@@ -393,6 +462,7 @@ function frame() {
   adaptResolution(rawDt);
   const dt = Math.min(0.05, rawDt);
   t += dt;
+  if (state === 'custom') { customizer.render(dt); requestAnimationFrame(frame); return; }
   for (const u of bar.updaters) u(t);
   fx.update(dt, t);
 
@@ -408,6 +478,7 @@ function frame() {
     if (keys.KeyA || keys.ArrowLeft) s -= 1;
     f -= touchMove.y; s += touchMove.x;
     const len = Math.hypot(f, s);
+    const px0 = player.pos.x, pz0 = player.pos.z;
     if (len > 0.05) {
       if (len > 1) { f /= len; s /= len; }
       s += fx.drift(t);
@@ -418,6 +489,17 @@ function frame() {
       player.bob += dt * (keys.ShiftLeft ? 13 : 9);
     }
     collide(player.pos);
+    // boneco: anda pra onde está indo
+    const mx = player.pos.x - px0, mz = player.pos.z - pz0;
+    const sp = Math.hypot(mx, mz) / Math.max(1e-4, dt);
+    if (sp > 0.2) {
+      const goal = Math.atan2(mx, mz);
+      let dy = goal - meYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      meYaw += dy * Math.min(1, dt * 10);
+    }
+    me.setWalk(sp > 0.2 ? sp : 0);
+    me.group.position.set(player.pos.x, 0, player.pos.z);
+    me.group.rotation.y = meYaw;
     walkCamera();
   } else if (state === 'seated') {
     walkCamera();
@@ -427,8 +509,8 @@ function frame() {
     leaveT += dt / 0.7;
     const k = Math.min(1, leaveT);
     const e = k * k * (3 - 2 * k);
-    const goalPos = new THREE.Vector3(player.pos.x, EYE, player.pos.z);
-    const goalQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
+    walkCamera();
+    const goalPos = camera.position.clone(), goalQ = camera.quaternion.clone();
     camera.position.lerpVectors(leaveFrom.pos, goalPos, e);
     camera.quaternion.slerpQuaternions(leaveFrom.quat, goalQ, e);
     if (k >= 1) { state = 'walk'; walkCamera(); showWalkUi(); }
@@ -439,6 +521,11 @@ function frame() {
     promptEl.classList.toggle('hidden', !label);
     if (label) promptEl.textContent = isTouch ? label.replace(/^E — /, '') : label;
   }
+  // seu boneco: aparece na 3ª pessoa (e de enfeite na tela inicial)
+  if (state === 'intro') { me.group.position.set(player.pos.x, 0, player.pos.z - 0.6); me.group.rotation.y = Math.PI; me.setWalk(0); }
+  me.group.visible = state === 'intro' || (thirdActive && (state === 'walk' || state === 'seated' || state === 'menu' || state === 'panel'));
+  fx.setViewVisible(!(thirdActive && me.group.visible));
+  if (me.group.visible) me.update(t);
   // minigames (os inativos continuam animando: bolas caindo, cartas voando)
   for (const id in games) games[id].update(dt);
 
@@ -481,7 +568,9 @@ if (go) {
   else if (go === 'tv') openOverlay('panel', () => tv.open(() => closeOverlay()));
   else if (go === 'jukebox') openOverlay('panel', () => juke.open(() => closeOverlay()));
   else if (go === 'sofa') sitDown(sofaSeat());
+  else if (go === 'custom') openCustomizer();
+  if (qs.has('third')) { thirdPerson = true; walkCamera(); }
 }
 if (qs.has('drunk')) fx.drink({ name: 'Teste', teor: Number(qs.get('drunk')) }, 'DOSES');
 if (qs.has('cigs')) fx.addCigs(Number(qs.get('cigs')));
-window.__resentec = { scene, camera, player, fx, wallet, games, interact, sitDown, standUp, get state() { return state; }, get focus() { return focus; }, pool: () => games.pool, truco: () => games.truco };
+window.__resentec = { scene, camera, player, fx, wallet, games, interact, sitDown, standUp, me, openCustomizer, toggleThird, get state() { return state; }, get focus() { return focus; }, pool: () => games.pool, truco: () => games.truco };

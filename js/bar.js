@@ -279,7 +279,7 @@ export function buildBar(scene) {
   }
 
   // bartender
-  const bartender = buildPerson({ seated: false, shirt: '#f2f2f2', pants: '#222', skin: '#8d5a3b', hair: '#111', hairStyle: 'short', beard: true, apron: '#5a1d1d', build: 'heavy', name: 'Seu Zé', collar: 'shirt' });
+  const bartender = buildPerson({ seated: false, name: 'Seu Zé', look: { skin: '#8d5a3b', hair: 'curto', hairColor: '#151010', beard: 'cheia', brows: 'grossa', nose: 'batata', top: 'avental', topColor: '#f2f2f2', topColor2: '#5a1d1d', bottom: 'calca', bottomColor: '#222', build: 'forte' } });
   bartender.group.position.set(-2.4, 0, -5.25);
   scene.add(bartender.group);
   updaters.push(bartender.update);
@@ -451,9 +451,9 @@ export function buildBar(scene) {
   // a turma do truco (personas do trutec)
   const tt = TRUCO_TABLE.topY;
   const crew = {
-    jailson: buildPerson({ shirt: '#1f8a3a', pattern: 'jersey', pattern2: '#f2d200', pants: '#2b2b38', skin: '#a8714e', hair: '#1a1210', hairStyle: 'cap', hat: '#1f4fa8', name: 'Jailson', table: tt }),
-    joao: buildPerson({ shirt: '#e0a21b', pattern: 'floral', pants: '#3a2a1a', skin: '#d9a47c', hair: '#3b2412', hairStyle: 'long', eyes: '#2a6a3a', build: 'slim', name: 'João', table: tt }),
-    thiago: buildPerson({ shirt: '#3a3f8f', pattern: 'plaid', pattern2: '#c23b3b', sleeves: 'long', pants: '#1f1f28', skin: '#c08a64', hair: '#0f0b09', hairStyle: 'short', beard: true, name: 'Thiago', table: tt })
+    jailson: buildPerson({ name: 'Jailson', table: tt, reach: 0.3, look: { skin: '#a8714e', hair: 'curto', hairColor: '#1a1210', hat: 'bone', hatColor: '#1f4fa8', top: 'time', topColor: '#1f8a3a', topColor2: '#f2d200', bottom: 'bermuda', bottomColor: '#2b2b38', mouth: 'sorrisao', beard: 'porFazer' } }),
+    joao: buildPerson({ name: 'João', table: tt, reach: 0.3, look: { skin: '#d9a47c', hair: 'longo', hairColor: '#3b2412', eyeColor: '#2a6a3a', top: 'camiseta', pattern: 'floral', topColor: '#e0a21b', topColor2: '#c43c2c', bottom: 'calca', bottomColor: '#3a2a1a', build: 'magro', mouth: 'deLado' } }),
+    thiago: buildPerson({ name: 'Thiago', table: tt, reach: 0.3, look: { skin: '#c08a64', hair: 'topete', hairColor: '#0f0b09', beard: 'cavanhaque', top: 'social', pattern: 'xadrez', topColor: '#3a3f8f', topColor2: '#c23b3b', bottom: 'jeans', bottomColor: '#22324a', brows: 'grossa' } })
   };
   for (const k of Object.keys(crew)) { scene.add(crew[k].group); updaters.push(crew[k].update); }
   function seatCrew(map) {
@@ -469,7 +469,7 @@ export function buildBar(scene) {
   interactables.push({ id: 'truco', pos: TRUCO_POS.clone().setY(0.8), radius: 2.1, label: 'E — sentar na mesa de truco' });
 
   // Billy, o rival da sinuca, encostado na parede
-  const billy = buildPerson({ seated: false, shirt: '#222', pants: '#3b4b6b', skin: '#e0b090', hair: '#c9a25a', hairStyle: 'short', eyes: '#3a6ab0', build: 'slim', name: 'Billy' });
+  const billy = buildPerson({ seated: false, name: 'Billy', look: { skin: '#eab894', hair: 'topete', hairColor: '#d9b26a', eyeColor: '#3a6ab0', glasses: 'aviador', top: 'jaqueta', topColor: '#1c1c1c', topColor2: '#f2f2f2', bottom: 'jeans', bottomColor: '#3b4b6b', build: 'magro', mouth: 'deLado', brows: 'brava' } });
   billy.group.position.set(ROOM.minX + 0.7, 0, 3.0);
   billy.group.rotation.y = Math.PI * 0.75;
   scene.add(billy.group);
@@ -662,7 +662,7 @@ export function buildBar(scene) {
     addBox(center.x, center.z, size + 0.05, size + 0.05);
     chairAt(center.x, center.z + size / 2 + 0.3, new THREE.Vector3(0, 0, -1), '', false);
     chairAt(center.x, center.z - size / 2 - 0.3, new THREE.Vector3(0, 0, 1), '', false);
-    const npc = buildPerson({ ...npcOpts, seated: true, table: GAME_TABLE_Y });
+    const npc = buildPerson({ ...npcOpts, seated: true, table: GAME_TABLE_Y, reach: 0.36 });
     npc.group.position.set(center.x, 0, center.z - size / 2 - 0.32);
     npc.group.rotation.y = 0;
     scene.add(npc.group);
@@ -670,12 +670,12 @@ export function buildBar(scene) {
     gameNpcs[id] = npc;
     interactables.push({ id, pos: center.clone().setY(0.8), radius: size / 2 + 1.0, label });
   }
-  gameTable(CHESS_POS, 0.75, 'chess', 'E — jogar xadrez com o Seu Abílio', { name: 'Seu Abílio', shirt: '#5d4a3a', sleeves: 'long', collar: 'shirt', pants: '#2b2622', skin: '#c99a76', hair: '#e8e8e8', hairStyle: 'bald', fringe: true, mustache: true, glasses: true, eyes: '#5a6a7a' });
-  gameTable(CHECKERS_POS, 0.75, 'checkers', 'E — jogar damas com a Dona Cida', { name: 'Dona Cida', shirt: '#7a3b8f', pattern: 'floral', pants: '#2b2236', skin: '#b07a55', hair: '#9a9a9a', hairStyle: 'bun', glasses: true });
-  gameTable(DOMINO_POS, 1.05, 'domino', 'E — jogar dominó com o Tonhão', { name: 'Tonhão', shirt: '#c43c2c', pants: '#22324a', skin: '#7b4a2e', hair: '#111', hairStyle: 'bald', beard: true, chain: true, build: 'heavy' });
+  gameTable(CHESS_POS, 0.75, 'chess', 'E — jogar xadrez com o Seu Abílio', { name: 'Seu Abílio', look: { skin: '#c99a76', hair: 'calvo', hairColor: '#e8e8e8', beard: 'bigodao', glasses: 'redondo', glassesColor: '#d8a93a', top: 'social', topColor: '#5d4a3a', bottom: 'calca', bottomColor: '#2b2622', eyeColor: '#5a6a7a', eyes: 'sono', brows: 'grossa' } });
+  gameTable(CHECKERS_POS, 0.75, 'checkers', 'E — jogar damas com a Dona Cida', { name: 'Dona Cida', look: { skin: '#b07a55', hair: 'coque', hairColor: '#9a9a9a', glasses: 'gatinho', glassesColor: '#7a2a1a', eyes: 'cilios', marks: 'batom', top: 'mangaLonga', pattern: 'floral', topColor: '#7a3b8f', topColor2: '#f2d200', acc: 'perolas', bottom: 'calca', bottomColor: '#2b2236' } });
+  gameTable(DOMINO_POS, 1.05, 'domino', 'E — jogar dominó com o Tonhão', { name: 'Tonhão', look: { skin: '#6b4029', hair: 'careca', hairColor: '#111', beard: 'cheia', acc: 'corrente', top: 'regata', topColor: '#c43c2c', bottom: 'bermuda', bottomColor: '#22324a', build: 'forte', mouth: 'sorrisao', brows: 'grossa' } });
 
   // ping pong: o Juninho fica em pé na outra ponta
-  const juninho = buildPerson({ seated: false, name: 'Juninho', shirt: '#1f9d8b', pattern: 'stripes', pattern2: '#e8f7f4', pants: '#222', skin: '#d9a47c', hair: '#2a1a10', hairStyle: 'curly', build: 'slim' });
+  const juninho = buildPerson({ seated: false, name: 'Juninho', look: { skin: '#d9a47c', hair: 'cacheado', hairColor: '#2a1a10', top: 'camiseta', pattern: 'listrado', topColor: '#1f9d8b', topColor2: '#e8f7f4', bottom: 'short', bottomColor: '#222', shoeColor: '#f2f2f2', marks: 'sardas', build: 'magro', height: 'baixo', mouth: 'lingua' } });
   juninho.group.position.set(PING_POS.x - 2.0, 0, PING_POS.z);
   juninho.group.rotation.y = Math.PI / 2;
   scene.add(juninho.group);

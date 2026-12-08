@@ -7,7 +7,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎱</text></svg>" />
   <link rel="stylesheet" href="css/style.css" />
   <script type="importmap">
-    { "imports": { "three": "./vendor/three.module.min.js" } }
+    { "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
   </script>
 </head>
 <body>
@@ -19,6 +19,8 @@
   <!-- dinheiro + estado (porre / cigarros) -->
   <div id="hud-top" class="hidden">
     <div id="money">R$ 0</div>
+    <button id="hud-custom" class="hud-btn" title="Personalizar personagem (C)">👤</button>
+    <button id="hud-cam" class="hud-btn" title="Câmera 1ª/3ª pessoa (V)">🎥</button>
     <div id="status"></div>
   </div>
 
@@ -39,10 +41,32 @@
         <div><kbd>E</kbd> interagir</div>
         <div><kbd>Shift</kbd> correr</div>
         <div><kbd>F</kbd> dar uma tragada</div>
+        <div><kbd>V</kbd> câmera 1ª / 3ª pessoa</div>
+        <div><kbd>C</kbd> personalizar personagem</div>
         <div><kbd>Esc</kbd> sair / levantar / pausar</div>
       </div>
-      <button id="btn-enter" class="btn big">Entrar no bar</button>
+      <div class="row">
+        <button id="btn-custom" class="btn big ghost">Personagem</button>
+        <button id="btn-enter" class="btn big">Entrar no bar</button>
+      </div>
       <div id="loading-msg" class="hint">montando o bar…</div>
+    </div>
+  </div>
+
+  <!-- Personalização do personagem -->
+  <div id="custom" class="hidden">
+    <div class="cz-panel">
+      <div class="cz-head">
+        <div class="cz-logo">SEU <b>PERSONAGEM</b></div>
+        <input id="cz-name" maxlength="14" placeholder="seu nome" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="cz-tabs" id="cz-tabs"></div>
+      <div class="cz-body" id="cz-body"></div>
+      <div class="cz-foot">
+        <button id="cz-rand" class="btn ghost small">🎲 Aleatório</button>
+        <span class="cz-hint">arraste pra girar · roda do mouse aproxima</span>
+        <button id="cz-done" class="btn">Pronto</button>
+      </div>
     </div>
   </div>
 

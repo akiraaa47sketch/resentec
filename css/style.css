@@ -209,3 +209,41 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; margin: 0 2px; 
   .gh-help { display: none; }
   .gm-foot span { display: none; }
 }
+
+/* ---------------------------------------------------------------- personalização do personagem */
+#custom { position: fixed; inset: 0; z-index: 26; pointer-events: none; display: flex; align-items: center; padding-left: 3vw;
+  background: linear-gradient(90deg, #0d0214dd 0%, #1a062688 35%, transparent 60%); }
+.cz-panel { pointer-events: auto; width: min(470px, 94vw); max-height: 92vh; display: flex; flex-direction: column; color: #fff; }
+.cz-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 0 2px 8px; }
+.cz-logo { font: italic 900 clamp(26px, 3.6vw, 40px)/1 "Arial Black", "Trebuchet MS", sans-serif; letter-spacing: -1px;
+  background: linear-gradient(180deg, #ffe08a 0%, #ff8a3d 45%, #ff2e88 75%, #a12bff 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(3px 3px 0 #000) drop-shadow(0 0 16px #ff2e8866); }
+#cz-name { width: 150px; font: 800 15px "Trebuchet MS", sans-serif; padding: 8px 10px; border-radius: 8px; border: 1px solid #ff2e8888;
+  background: #000a; color: #fff; user-select: text; -webkit-user-select: text; }
+.cz-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 6px; }
+.cz-tab { cursor: pointer; padding: 8px 12px; font: italic 900 13px/1 "Arial Black", sans-serif; color: #ffffffaa; background: #000a;
+  transform: skewX(-10deg); border-bottom: 3px solid transparent; }
+.cz-tab:hover { color: #fff; }
+.cz-tab.on { color: #fff; background: linear-gradient(90deg, #ff2e88, #ff8a3d); border-bottom-color: #ffe08a; }
+.cz-body { background: #000c; padding: 10px 14px 14px; overflow-y: auto; flex: 1; min-height: 0; border-left: 4px solid #ff2e88; }
+.cz-group { margin-top: 8px; }
+.cz-glabel { font: italic 900 12px/1 "Arial Black", sans-serif; letter-spacing: 1px; text-transform: uppercase; color: #ffe08a; margin: 6px 0 8px; }
+.cz-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cz-chip { cursor: pointer; padding: 7px 11px; border-radius: 999px; font-weight: 800; font-size: 13px; background: #ffffff14; border: 1px solid #ffffff22; }
+.cz-chip:hover { background: #ffffff26; }
+.cz-chip.on { background: #fff; color: #111; border-color: #fff; box-shadow: 0 0 0 2px #ff2e88; }
+.cz-swatches { display: flex; flex-wrap: wrap; gap: 7px; }
+.cz-sw { cursor: pointer; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #ffffff44; box-shadow: 0 2px 6px #0008; }
+.cz-sw:hover { transform: scale(1.1); }
+.cz-sw.on { border-color: #fff; box-shadow: 0 0 0 3px #ff2e88, 0 2px 6px #0008; }
+.cz-foot { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.cz-foot .cz-hint { font-size: 12px; color: #ffffffaa; flex: 1; text-align: center; }
+.hud-btn { pointer-events: auto; cursor: pointer; font-size: 18px; line-height: 1; padding: 6px 8px; border-radius: 10px; border: 1px solid #ffffff33;
+  background: #000a; color: #fff; }
+.hud-btn:hover { background: #ff2e88aa; }
+@media (max-width: 820px) {
+  #custom { align-items: flex-end; padding: 0; background: linear-gradient(0deg, #0d0214ee 0%, #1a062688 45%, transparent 70%); }
+  .cz-panel { width: 100%; max-height: 50vh; padding: 0 8px 8px; }
+  .cz-logo { font-size: 24px; }
+  .cz-foot .cz-hint { display: none; }
+}
