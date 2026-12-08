@@ -143,6 +143,27 @@ export function ballClack(speed) {
   n.connect(f).connect(g2).connect(master); n.start(now, Math.random() * 0.5, 0.03);
 }
 
+// Ping pong: "toc" seco da bolinha na raquete (borracha + madeira) e "poc" agudo na mesa
+let lastPing = 0;
+function pingTone(freq, decay, vol, noiseVol, noiseHz) {
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  if (now - lastPing < 0.02) return;
+  lastPing = now;
+  const o = ctx.createOscillator(); o.type = 'triangle';
+  o.frequency.setValueAtTime(freq * (0.96 + Math.random() * 0.08), now);
+  o.frequency.exponentialRampToValueAtTime(freq * 0.7, now + decay);
+  const g = ctx.createGain(); g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + decay);
+  o.connect(g).connect(master); o.start(now); o.stop(now + decay + 0.01);
+  const n = ctx.createBufferSource(); n.buffer = noise();
+  const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = noiseHz; f.Q.value = 1.2;
+  const g2 = ctx.createGain(); g2.gain.setValueAtTime(noiseVol, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+  n.connect(f).connect(g2).connect(master); n.start(now, Math.random() * 0.5, 0.03);
+}
+export function pingPaddle(power = 0.5) { const v = 0.25 + Math.min(1, power) * 0.4; pingTone(620 + power * 220, 0.07, v, v * 0.9, 2600); }
+export function pingTable(speed = 4) { const v = Math.min(0.55, 0.12 + speed * 0.05); pingTone(1350, 0.05, v, v * 0.7, 4200); }
+export function pingNet() { if (!ctx) return; pingTone(240, 0.09, 0.12, 0.25, 900); }
+
 // Tabela (borda): baque abafado
 export function cushionThud(speed) {
   if (!ctx) return;

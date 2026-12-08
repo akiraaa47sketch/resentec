@@ -4,12 +4,13 @@
 import * as THREE from 'three';
 import * as SND from './audio.js';
 
-function smokeTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
+function smokeTexture(glow) {
+  const c = document.createElement('canvas'); c.width = c.height = 32;
   const g = c.getContext('2d');
-  const grd = g.createRadialGradient(32, 32, 2, 32, 32, 30);
-  grd.addColorStop(0, 'rgba(235,235,235,0.9)'); grd.addColorStop(0.5, 'rgba(200,200,200,0.35)'); grd.addColorStop(1, 'rgba(180,180,180,0)');
-  g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+  const grd = g.createRadialGradient(16, 16, 1, 16, 16, 15);
+  if (glow) { grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.35, 'rgba(255,255,255,0.35)'); grd.addColorStop(1, 'rgba(255,255,255,0)'); }
+  else { grd.addColorStop(0, 'rgba(235,235,235,0.9)'); grd.addColorStop(0.5, 'rgba(200,200,200,0.35)'); grd.addColorStop(1, 'rgba(180,180,180,0)'); }
+  g.fillStyle = grd; g.fillRect(0, 0, 32, 32);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -50,8 +51,13 @@ export function createFx({ scene, camera, renderer, toast, onBlackout, baseFov =
   view.add(hand);
   // mão esquerda (a direita segura o item do inventário)
   const REST = new THREE.Vector3(-0.17, -0.15, -0.34), MOUTH = new THREE.Vector3(-0.04, -0.08, -0.2);
-  const emberLight = new THREE.PointLight(0xff6a20, 0, 0.6, 2);
-  ember.add(emberLight);
+  // brilho da brasa: sprite aditivo em vez de PointLight. Uma luz a mais na cena faz o three.js
+  // recompilar TODOS os materiais quando ela aparece/some (acender/apagar = travadão) e pesa
+  // em cada pixel da tela enquanto está acesa.
+  const glowMat = new THREE.SpriteMaterial({ map: smokeTexture(0xff7a28), color: 0xff7a28, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.5 });
+  const emberGlow = new THREE.Sprite(glowMat);
+  emberGlow.scale.setScalar(0.028);
+  ember.add(emberGlow);
 
   function setKind(kind) {
     const thick = kind === 'charuto' ? 2.2 : 1;
@@ -63,13 +69,23 @@ export function createFx({ scene, camera, renderer, toast, onBlackout, baseFov =
   }
 
   // ---------------------------------------------------------------- fumaça
+  // pool fixo de sprites: nada de criar/descartar material a cada baforada
   const smokeTex = smokeTexture();
-  const puffs = [];
-  function spawnSmoke(pos, vel, size, life, opacity) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity }));
-    sp.position.copy(pos); sp.scale.setScalar(size);
+  const POOL = 20;
+  const pool = [], puffs = [];
+  for (let i = 0; i < POOL; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity: 0 }));
+    sp.visible = false; sp.frustumCulled = false;
     scene.add(sp);
-    puffs.push({ sp, vel, life, age: 0, size, opacity });
+    pool.push({ sp, vel: new THREE.Vector3(), life: 1, age: 0, size: 0, opacity: 0, grow: 0.45 });
+  }
+  function spawnSmoke(pos, vel, size, life, opacity, grow = 0.45) {
+    const p = pool.pop();
+    if (!p) return; // pool cheio: pula essa (ninguém nota)
+    p.sp.position.copy(pos); p.sp.scale.setScalar(size); p.sp.visible = true;
+    p.vel.copy(vel); p.life = life; p.age = 0; p.size = size; p.opacity = opacity; p.grow = grow;
+    p.sp.material.opacity = opacity;
+    puffs.push(p);
   }
   let tipSmokeT = 0;
 
@@ -156,9 +172,9 @@ export function createFx({ scene, camera, renderer, toast, onBlackout, baseFov =
             drag.exhaled = true;
             const wp = camera.getWorldPosition(new THREE.Vector3());
             const fwd = camera.getWorldDirection(new THREE.Vector3());
-            for (let i = 0; i < 16; i++) {
+            for (let i = 0; i < 7; i++) {
               const v = fwd.clone().multiplyScalar(0.35 + Math.random() * 0.3).add(new THREE.Vector3((Math.random() - 0.5) * 0.12, 0.05 + Math.random() * 0.1, (Math.random() - 0.5) * 0.12));
-              spawnSmoke(wp.clone().addScaledVector(fwd, 0.12).add(new THREE.Vector3(0, -0.06, 0)), v, 0.05 + Math.random() * 0.04, 2.2 + Math.random(), 0.55);
+              spawnSmoke(wp.clone().addScaledVector(fwd, 0.12).add(new THREE.Vector3(0, -0.06, 0)), v, 0.06 + Math.random() * 0.05, 1.8 + Math.random() * 0.8, 0.5, 0.35);
             }
             if (Math.random() < (current.kind === 'charuto' ? 0.3 : 0.12)) { SND.cough(0.55); toast('cof cof… 😮‍💨'); }
           }
@@ -171,12 +187,12 @@ export function createFx({ scene, camera, renderer, toast, onBlackout, baseFov =
         }
         hand.position.copy(base);
         ember.material.color.setHSL(0.05, 1, 0.35 + glow * 0.2);
-        emberLight.intensity = glow * 0.6;
+        glowMat.opacity = Math.min(1, 0.25 + glow * 0.4);
         tipSmokeT -= dt;
         if (current && tipSmokeT <= 0) {
-          tipSmokeT = 0.18;
+          tipSmokeT = 0.3;
           const p = ember.getWorldPosition(new THREE.Vector3());
-          spawnSmoke(p, new THREE.Vector3((Math.random() - 0.5) * 0.03, 0.12 + Math.random() * 0.05, (Math.random() - 0.5) * 0.03), 0.012, 2.5, 0.35);
+          spawnSmoke(p, new THREE.Vector3((Math.random() - 0.5) * 0.03, 0.12 + Math.random() * 0.05, (Math.random() - 0.5) * 0.03), 0.014, 2, 0.35, 0.25);
         }
       }
       for (let i = puffs.length - 1; i >= 0; i--) {
@@ -185,9 +201,9 @@ export function createFx({ scene, camera, renderer, toast, onBlackout, baseFov =
         const k = p.age / p.life;
         p.sp.position.addScaledVector(p.vel, dt);
         p.vel.multiplyScalar(1 - dt * 0.9); p.vel.y += dt * 0.04;
-        p.sp.scale.setScalar(p.size + k * 0.45);
+        p.sp.scale.setScalar(p.size + k * p.grow);
         p.sp.material.opacity = p.opacity * (1 - k);
-        if (k >= 1) { scene.remove(p.sp); p.sp.material.dispose(); puffs.splice(i, 1); }
+        if (k >= 1) { p.sp.visible = false; puffs[i] = puffs[puffs.length - 1]; puffs.pop(); pool.push(p); }
       }
       // filtros de tela
       const a = Math.min(1, drunk / 10);

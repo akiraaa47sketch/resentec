@@ -15,8 +15,12 @@ balcão com cardápio, cozinha pra inventar drink, cantinho da TV com sofá, juk
 - **Xadrez** com o **Seu Abílio**: regras completas (roque, en passant, promoção), IA alfa-beta.
 - **Damas** com a **Dona Cida**: regra brasileira, com captura obrigatória pela maioria e dama que voa.
 - **Dominó** com o **Tonhão**: duplo-seis 1 x 1 com compra, partida até 50 pontos.
-- **Ping pong** com o **Juninho**: a raquete segue o mouse. Empurre o mouse pra frente na hora
-  da batida pra bater forte.
+- **Ping pong** com o **Juninho**: a raquete fica embaixo do cursor e a bola bate sozinha quando chega.
+  O movimento na hora do toque decide a jogada: parado devolve no meio da mesa, mouse pra cima é
+  tacada forte com topspin (bola alta vira smash), puxar pra baixo é cortada com backspin e arrastar
+  de lado mira e dá efeito curvo. Bola com arrasto do ar e efeito Magnus, saque que quica dos dois
+  lados, let na rede, troca de saque a cada 2 pontos, 11 com 2 de vantagem. Teclas 1/2/3 trocam a
+  dificuldade (fácil e médio mostram onde a bola do Juninho vai quicar). Prêmio de R$ 10/25/50.
 
 O truco não tem mais as vozes gritando "truco/seis/nove/doze"; os pedidos aparecem nos balões.
 
