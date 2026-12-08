@@ -18,6 +18,7 @@ import { loadAvatarBase, createAvatar } from './avatar.js';
 import { loadPlayerLook, savePlayerLook } from './avatarOptions.js';
 import { createCustomizer } from './customizer.js';
 import { createToonPass } from './toon.js';
+import { createGraphics } from './graphics.js';
 
 const app = document.getElementById('app');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -25,15 +26,15 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 app.appendChild(renderer.domElement);
 const dom = renderer.domElement;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#140c08');
-scene.fog = new THREE.Fog('#1a100a', 14, 34);
+scene.background = new THREE.Color('#120a06');
+scene.fog = new THREE.Fog('#1c1009', 11, 30); // um pouco de "fumaça" quente no fundo do salão
 
 const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.03, 60);
 camera.position.set(0, 1.65, 8.5);
@@ -42,18 +43,6 @@ camera.position.set(0, 1.65, 8.5);
 await loadAvatarBase();
 const bar = buildBar(scene);
 
-// reflexos: um mapa de ambiente tirado do próprio bar (cromados, vidro, verniz)
-{
-  const pm = new THREE.PMREMGenerator(renderer);
-  scene.position.set(0, -1.6, -1.5); // tira a "foto" do meio do salão, na altura do olho
-  scene.updateMatrixWorld(true);
-  const env = pm.fromScene(scene, 0.03, 0.1, 40).texture;
-  scene.position.set(0, 0, 0);
-  scene.updateMatrixWorld(true);
-  scene.environment = env;
-  scene.environmentIntensity = 0.32;
-  pm.dispose();
-}
 const $ = (id) => document.getElementById(id);
 
 // ---------------------------------------------------------------- câmera suave pros minigames
@@ -326,7 +315,13 @@ const me = createAvatar(playerLook, { seated: false });
 scene.add(me.group);
 let meYaw = Math.PI;
 const toon = createToonPass(renderer);
-if (new URLSearchParams(location.search).has('noline')) toon.enabled = false;
+// gráficos (sombras, resolução, TV, luz, reflexos...): aplica o que estava salvo
+const gfx = createGraphics({ renderer, scene, camera, bar, toon, tv, toast });
+function openGraphics() {
+  if (state === 'custom' || gfx.isOpen) return;
+  if (state === 'walk' || state === 'seated') openOverlay('panel', () => gfx.open(() => closeOverlay()));
+  else gfx.open(() => {});
+}
 const customizer = createCustomizer({ renderer, draw: (s, c) => toon.render(s, c) });
 function openCustomizer() {
   if (state !== 'walk' && state !== 'seated' && state !== 'intro') return;
@@ -356,6 +351,8 @@ function toggleThird() {
 $('btn-custom').addEventListener('click', () => openCustomizer());
 $('hud-custom').addEventListener('click', () => openCustomizer());
 $('hud-cam').addEventListener('click', () => toggleThird());
+$('hud-gfx').addEventListener('click', () => openGraphics());
+$('btn-gfx').addEventListener('click', () => openGraphics());
 
 // ---------------------------------------------------------------- input
 document.addEventListener('keydown', (e) => {
@@ -365,9 +362,11 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'KeyE') interact();
   if (e.code === 'KeyF' && (state === 'walk' || state === 'seated')) fx.drag();
   if (e.code === 'KeyV') toggleThird();
-  if (e.code === 'KeyO' && state !== 'custom') { toon.enabled = !toon.enabled; toast(toon.enabled ? 'Contorno de desenho: ligado (O)' : 'Contorno de desenho: desligado (O)', 1500); }
+  if (e.code === 'KeyO' && state !== 'custom') { const on = gfx.toggleOutline(); toast(on ? 'Contorno de desenho: ligado (O)' : 'Contorno de desenho: desligado (O)', 1500); }
+  if (e.code === 'KeyG' && (state === 'walk' || state === 'seated' || state === 'intro')) openGraphics();
   if (e.code === 'KeyC' && (state === 'walk' || state === 'seated')) openCustomizer();
   if (e.code === 'Escape') {
+    if (gfx.isOpen) { gfx.close(); return; }
     if (state === 'panel') { tv.close(); juke.close(); }
     else if (state === 'seated') standUp();
     else if (games[state] && games[state].active) games[state].exit();
@@ -441,34 +440,22 @@ $('btn-enter').addEventListener('click', () => {
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  gfx.onResize();
 });
 
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock();
 let t = 0;
 const q0 = new THREE.Quaternion();
-// resolução adaptativa: se o FPS cair, baixa a nitidez um pouco (e sobe de volta quando sobrar)
-const maxRatio = Math.min(window.devicePixelRatio, 2);
-let pxRatio = maxRatio, perfT = 0, perfN = 0;
-function adaptResolution(rawDt) {
-  perfT += rawDt; perfN++;
-  if (perfT < 2) return;
-  const fps = perfN / perfT;
-  perfT = 0; perfN = 0;
-  let next = pxRatio;
-  if (fps < 40 && pxRatio > 0.6) next = Math.max(0.6, pxRatio * 0.85);
-  else if (fps > 57 && pxRatio < maxRatio) next = Math.min(maxRatio, pxRatio * 1.1);
-  if (Math.abs(next - pxRatio) > 0.01) { pxRatio = next; renderer.setPixelRatio(pxRatio); renderer.setSize(window.innerWidth, window.innerHeight); }
-}
 function frame() {
   const rawDt = clock.getDelta();
-  adaptResolution(rawDt);
+  gfx.frame(rawDt);
   const dt = Math.min(0.05, rawDt);
   t += dt;
   if (state === 'custom') { customizer.render(dt); requestAnimationFrame(frame); return; }
   for (const u of bar.updaters) u(t);
   fx.update(dt, t);
+  tv.update(dt);
 
   if (state === 'intro') {
     const a = t * 0.07;
@@ -577,4 +564,4 @@ if (go) {
 }
 if (qs.has('drunk')) fx.drink({ name: 'Teste', teor: Number(qs.get('drunk')) }, 'DOSES');
 if (qs.has('cigs')) fx.addCigs(Number(qs.get('cigs')));
-window.__resentec = { scene, camera, player, fx, wallet, games, interact, sitDown, standUp, me, openCustomizer, toggleThird, get state() { return state; }, get focus() { return focus; }, pool: () => games.pool, truco: () => games.truco };
+window.__resentec = { scene, camera, renderer, gfx, bar, player, fx, wallet, games, interact, sitDown, standUp, me, openCustomizer, toggleThird, get state() { return state; }, get focus() { return focus; }, pool: () => games.pool, truco: () => games.truco };

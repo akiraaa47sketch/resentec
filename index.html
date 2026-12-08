@@ -21,6 +21,7 @@
     <div id="money">R$ 0</div>
     <button id="hud-custom" class="hud-btn" title="Personalizar personagem (C)">👤</button>
     <button id="hud-cam" class="hud-btn" title="Câmera 1ª/3ª pessoa (V)">🎥</button>
+    <button id="hud-gfx" class="hud-btn" title="Gráficos (G)">⚙️</button>
     <div id="status"></div>
   </div>
 
@@ -43,10 +44,12 @@
         <div><kbd>F</kbd> dar uma tragada</div>
         <div><kbd>V</kbd> câmera 1ª / 3ª pessoa</div>
         <div><kbd>C</kbd> personalizar personagem</div>
+        <div><kbd>G</kbd> gráficos</div>
         <div><kbd>Esc</kbd> sair / levantar / pausar</div>
       </div>
       <div class="row">
         <button id="btn-custom" class="btn big ghost">Personagem</button>
+        <button id="btn-gfx" class="btn big ghost">Gráficos</button>
         <button id="btn-enter" class="btn big">Entrar no bar</button>
       </div>
       <div id="loading-msg" class="hint">montando o bar…</div>
@@ -91,8 +94,13 @@
       <div id="pool-msg">Sua vez</div>
       <div class="pool-player right" id="pool-p1"><span class="nm">Billy</span><span class="grp"></span><div class="balls"></div></div>
     </div>
-    <div id="power-wrap"><div id="power-bar"></div><span>FORÇA</span></div>
-    <div class="pool-help">Mire com o mouse · segure o clique pra dar força e solte pra tacar · <kbd>A</kbd>/<kbd>D</kbd> ajuste fino · <kbd>C</kbd> câmera · <kbd>Esc</kbd> sair</div>
+    <div id="power-wrap"><div id="power-bar"></div><span>FORÇA</span><b id="power-val"></b></div>
+    <div id="pool-spin" title="Clique na bola pra escolher onde o taco bate (duplo clique centraliza)">
+      <div class="ball"><div class="dot"></div></div>
+      <div class="lbl">centro</div>
+      <div class="keys"><kbd>W</kbd><kbd>S</kbd> segue/puxa · <kbd>Q</kbd><kbd>E</kbd> lado · <kbd>R</kbd> zera</div>
+    </div>
+    <div class="pool-help">Mire com o mouse · <b>segure o clique e puxe o mouse pra trás</b> pra dar força, solte pra tacar · <kbd>Espaço</kbd> força automática · <kbd>A</kbd>/<kbd>D</kbd> ajuste fino · <kbd>C</kbd> câmera · <kbd>Esc</kbd> sair</div>
     <div class="pool-actions">
       <button class="btn small" id="pool-rerack">Nova partida</button>
       <button class="btn small ghost" id="pool-exit">Sair da mesa</button>
@@ -102,10 +110,16 @@
   <div id="pool-menu" class="overlay hidden">
     <div class="panel">
       <h2>Sinuca</h2>
-      <p>Bola 8: encaçapa o seu grupo (lisas ou listradas) e depois a preta.</p>
+      <p>Bola 8: encaçapa o seu grupo (lisas ou listradas) e depois a preta.<br>Agora com efeito: bata embaixo pra branca voltar, em cima pra ela seguir, e dos lados pra mudar o rebote.</p>
+      <h3>Contra o Billy</h3>
       <div class="row">
-        <button class="btn" data-pool="bot">Jogar contra o Billy</button>
-        <button class="btn ghost" data-pool="treino">Treinar sozinho</button>
+        <button class="btn" data-pool="bot" data-skill="0.35">Fácil</button>
+        <button class="btn" data-pool="bot" data-skill="0.65">Médio</button>
+        <button class="btn call" data-pool="bot" data-skill="0.92">Difícil</button>
+      </div>
+      <h3>Sozinho</h3>
+      <div class="row">
+        <button class="btn ghost" data-pool="treino">Treino livre</button>
       </div>
       <button class="btn small ghost" data-pool="sair">Voltar</button>
     </div>
@@ -236,6 +250,19 @@
       <button class="btn small ghost" data-jk="close">Fechar</button>
     </div>
   </div>
+
+  <!-- Gráficos -->
+  <div id="gfx-panel" class="overlay hidden">
+    <div class="panel gfx">
+      <h2>⚙️ Gráficos</h2>
+      <div class="gfx-body"></div>
+      <div class="row gfx-foot">
+        <button class="btn small ghost" data-gfx="reset">Restaurar padrão</button>
+        <button class="btn small" data-gfx="close">Pronto</button>
+      </div>
+    </div>
+  </div>
+  <div id="fps" class="hidden"></div>
 
   <div id="toast"></div>
 

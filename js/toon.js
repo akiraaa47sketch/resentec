@@ -65,6 +65,7 @@ export function createToonPass(renderer) {
   }
   return {
     render,
+    setSamples(n) { if (rt.samples !== n) { rt.samples = n; rt.dispose(); } },
     get enabled() { return enabled; },
     set enabled(v) { enabled = v; try { localStorage.setItem('resentec.outline', v ? '1' : '0'); } catch (e) { /* sem storage */ } }
   };

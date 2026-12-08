@@ -1,4 +1,4 @@
-// Áudio: samples (vozes do truco e cartas, vindos do trutec) + sons sintetizados
+// Áudio: samples (cartas, vindos do trutec) + sons sintetizados
 // (bolas de sinuca, caçapa, taco) e uma musiquinha da jukebox feita no WebAudio.
 
 let ctx = null;
@@ -6,7 +6,6 @@ let master = null;
 const buffers = new Map();
 
 const FILES = {
-  truco: 'assets/truco.wav', seis: 'assets/seis.wav', nove: 'assets/nove.wav', doze: 'assets/doze.wav',
   play1: 'assets/card-play-1.wav', play2: 'assets/card-play-2.wav', play3: 'assets/card-play-3.wav', play4: 'assets/card-play-4.wav',
   deal1: 'assets/card-deal-1.wav', deal2: 'assets/card-deal-2.wav', deal3: 'assets/card-deal-3.wav', deal4: 'assets/card-deal-4.wav',
   click: 'assets/sons/clique-suave.wav', ok: 'assets/sons/confirmar.wav', err: 'assets/sons/erro.wav'
