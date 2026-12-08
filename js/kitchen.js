@@ -5,12 +5,22 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 import { roundedBox as rb, collector, lathe, smoothProfile } from './geo.js';
 import { LIQUORS } from './items.js';
+import { prop, hasModels, AREA } from './models.js';
 
 export function buildKitchen(scene, ctx) {
   const { K, DOOR, ROOM, M, mesh, std, addBox, addLight, interactables, updaters, surfaces, bulbMat, addHalo } = ctx;
   const W = K.maxX - K.minX, D = K.maxZ - K.minZ, H = K.h;
   const cx = (K.minX + K.maxX) / 2, cz = (K.minZ + K.maxZ) / 2;
   const addSurf = (x0, x1, z0, z1, y) => surfaces.push({ minX: x0, maxX: x1, minZ: z0, maxZ: z1, y });
+  // coloca um modelo 3D (models.js); devolve null se não tiver
+  const put = (name, x, y, z, rot, opts) => {
+    const g = prop(name, opts);
+    if (!g) return null;
+    g.position.set(x, y, z); g.rotation.y = rot;
+    scene.add(g);
+    return g;
+  };
+  const M3 = hasModels();
 
   const KM = {
     floor: TX.pbrMaterial(TX.checker(512, 512, 8), [W / 2.4, D / 2.4], { normal: 3, roughness: 1 }),
@@ -104,9 +114,13 @@ export function buildKitchen(scene, ctx) {
       leaves.push({ pivot, side, ang: 0, vel: 0 });
     }
   }
+  let wasNear = false;
+  // devolve true no instante em que a porta começa a abrir (pra tocar o rangido)
   function updateDoor(p, dt) {
     const mx = (DOOR.x0 + DOOR.x1) / 2;
     const near = Math.abs(p.x - mx) < 1.0 && Math.abs(p.z - K.maxZ) < 1.25;
+    const opened = near && !wasNear;
+    wasNear = near;
     // abre pro lado contrário de onde a pessoa está (empurra)
     const dir = p.z > K.maxZ ? -1 : 1;
     for (const l of leaves) {
@@ -116,12 +130,41 @@ export function buildKitchen(scene, ctx) {
       l.ang += l.vel * dt;
       l.pivot.rotation.y = l.ang;
     }
+    return opened;
   }
 
   // ---------------------------------------------------------------- bancada norte com pia
   const cTop = 0.94, cD = 0.66;
   const nX0 = K.minX + 0.05, nX1 = 8.9;
-  {
+  if (M3) {
+    // bancada 3D em módulos (KayKit): armários brancos com tampo de madeira e a pia no meio
+    const z = K.minZ + cD / 2, sinkX = 6.9, sw = 0.78;
+    const TOP = [[AREA.mesaTampo, '#a0683a']];
+    const row = (a, b) => {
+      const n = Math.max(1, Math.round((b - a) / 0.78)), w = (b - a) / n;
+      for (let i = 0; i < n; i++) put(i % 2 ? 'balcao_cozinha_b' : 'balcao_cozinha', a + w * (i + 0.5), 0, z, 0, { size: [w + 0.002, cTop, cD], recolor: TOP });
+    };
+    row(nX0, sinkX - sw / 2);
+    row(sinkX + sw / 2, nX1);
+    // a pia tem a torneira mais alta: escala pela altura do armário (1,0 no modelo)
+    const pia = prop('balcao_pia', { size: [sw, null, cD], recolor: TOP });
+    if (pia) { pia.children[0].scale.y = cTop; pia.position.set(sinkX, 0, z); scene.add(pia); }
+    // esponja e detergente
+    scene.add(mesh(rb(0.08, 0.03, 0.05, 0.01), std({ color: '#f2d200', roughness: 1 }), { x: sinkX + 0.5, y: cTop + 0.015, z: K.minZ + 0.2, cast: false }));
+    scene.add(mesh(lathe(smoothProfile([[0.0001, 0], [0.03, 0], [0.032, 0.14], [0.012, 0.18], [0.008, 0.21], [0.0001, 0.21]], 10), 12), std({ color: '#3aa64a', transparent: true, opacity: 0.85, roughness: 0.2 }), { x: sinkX + 0.6, y: cTop, z: K.minZ + 0.14, cast: false }));
+    // escorredor de pratos e potes de mantimento em cima da bancada
+    put('escorredor', sinkX - 0.62, cTop, K.minZ + 0.3, 0, { height: 0.3 });
+    put('pote_a', 8.35, cTop, K.minZ + 0.2, 0.3, { height: 0.2 });
+    put('pote_b', 8.55, cTop, K.minZ + 0.22, 0, { height: 0.15 });
+    put('pote_c', 8.72, cTop, K.minZ + 0.2, 0.5, { height: 0.11 });
+    put('tabua', 7.85, cTop, K.minZ + 0.32, 0.15, { size: [0.36, 0.025, 0.24] });
+    // prateleira com papel-toalha na parede, ao lado da adega
+    put('prateleira_papel', 7.8, 1.45, K.minZ + 0.13, 0, { size: [0.7, null, 0.22] });
+    addBox((nX0 + nX1) / 2, z, nX1 - nX0, cD + 0.04);
+    addSurf(nX0, sinkX - sw / 2, K.minZ, K.minZ + cD, cTop);
+    addSurf(sinkX + sw / 2, nX1, K.minZ, K.minZ + cD, cTop);
+    interactables.push({ id: 'sink', pos: new THREE.Vector3(sinkX, 1.0, K.minZ + cD), radius: 1.2, label: 'E — pia' });
+  } else {
     const len = nX1 - nX0, mx = (nX0 + nX1) / 2, z = K.minZ + cD / 2;
     scene.add(mesh(rb(len, 0.86, cD - 0.06, 0.02), KM.cabinet, { x: mx, y: 0.47, z: z - 0.02 }));
     scene.add(mesh(rb(len - 0.04, 0.08, cD - 0.12, 0.01), KM.dark, { x: mx, y: 0.04, z: z - 0.04, cast: false })); // rodapé recuado
@@ -205,12 +248,15 @@ export function buildKitchen(scene, ctx) {
   // ---------------------------------------------------------------- geladeira velha (canto nordeste)
   {
     const fx = 9.75, fz = K.minZ + 0.42;
-    const g = new THREE.Group();
-    g.add(mesh(rb(0.8, 1.75, 0.72, 0.08), KM.white, { y: 0.875 + 0.04 }));
-    g.add(mesh(rb(0.78, 0.01, 0.02, 0.004), KM.dark, { y: 1.35, z: 0.365, cast: false })); // divisão freezer
-    g.add(mesh(rb(0.04, 0.32, 0.05, 0.015), KM.steel, { x: -0.3, y: 1.12, z: 0.39 }));
-    g.add(mesh(rb(0.04, 0.18, 0.05, 0.015), KM.steel, { x: -0.3, y: 1.55, z: 0.39 }));
-    for (const [x, z] of [[-0.3, -0.28], [0.3, -0.28], [-0.3, 0.28], [0.3, 0.28]]) g.add(mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.04, 8), KM.dark, { x, y: 0.02, z, cast: false }));
+    // geladeira retrô 3D (KayKit) ou a branca procedural
+    const g = prop('geladeira', { size: [0.84, 1.85, 0.76] }) || new THREE.Group();
+    if (!M3) {
+      g.add(mesh(rb(0.8, 1.75, 0.72, 0.08), KM.white, { y: 0.875 + 0.04 }));
+      g.add(mesh(rb(0.78, 0.01, 0.02, 0.004), KM.dark, { y: 1.35, z: 0.365, cast: false })); // divisão freezer
+      g.add(mesh(rb(0.04, 0.32, 0.05, 0.015), KM.steel, { x: -0.3, y: 1.12, z: 0.39 }));
+      g.add(mesh(rb(0.04, 0.18, 0.05, 0.015), KM.steel, { x: -0.3, y: 1.55, z: 0.39 }));
+      for (const [x, z] of [[-0.3, -0.28], [0.3, -0.28], [-0.3, 0.28], [0.3, 0.28]]) g.add(mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.04, 8), KM.dark, { x, y: 0.02, z, cast: false }));
+    }
     // imãs de geladeira
     const magnetCols = ['#e53950', '#f2d200', '#1f8a3a', '#1b4fa0', '#ff7a1a'];
     for (let i = 0; i < 7; i++) g.add(mesh(rb(0.05 + (i % 3) * 0.02, 0.04 + (i % 2) * 0.02, 0.012, 0.006), std({ color: magnetCols[i % 5], roughness: 0.5 }), { x: -0.1 + (i % 4) * 0.08, y: 1.5 + Math.floor(i / 4) * 0.12 + (i % 2) * 0.03, z: 0.37, cast: false }));
@@ -228,6 +274,17 @@ export function buildKitchen(scene, ctx) {
 
   // ---------------------------------------------------------------- fogão velho com panela (parede oeste)
   {
+    const sx = K.minX + 0.36, sz = -7.55;
+    if (M3) {
+      // fogão 3D (KayKit) virado pro leste, coifa em cima e o panelão de ensopado
+      put('fogao', sx, 0, sz, Math.PI / 2, { size: [0.66, 0.98, 0.7] });
+      put('coifa', K.minX + 0.28, 1.72, sz, Math.PI / 2, { size: [0.56, K.h - 1.72, 0.76] });
+      put('panela_ensopado', sx - 0.02, 0.9, sz - 0.14, 0.4, { size: [0.36, null, null] });
+      addBox(sx, sz, 0.66, 0.7);
+      addSurf(sx - 0.3, sx + 0.3, sz + 0.02, sz + 0.3, 0.9);
+    }
+  }
+  if (!M3) {
     const sx = K.minX + 0.36, sz = -7.55;
     const g = new THREE.Group();
     g.add(mesh(rb(0.62, 0.86, 0.66, 0.03), KM.white, { y: 0.45 }));
@@ -250,10 +307,17 @@ export function buildKitchen(scene, ctx) {
   const IS = { x: 6.35, z: -8.15, w: 2.3, d: 0.86, top: 0.95 };
   {
     const g = new THREE.Group();
-    g.add(mesh(rb(IS.w - 0.1, 0.88, IS.d - 0.1, 0.02), KM.cabinet, { y: 0.46 }));
-    g.add(mesh(rb(IS.w, 0.05, IS.d, 0.015), M.varnish, { y: IS.top - 0.025 }));
+    // mesa de trabalho 3D (KayKit, tampo verde-água que combina com a geladeira) ou o armário procedural
+    const table = prop('mesa_cozinha', { size: [IS.w, IS.top, IS.d] });
+    const board = prop('tabua', { size: [0.36, 0.025, 0.24] });
+    if (table) g.add(table);
+    else {
+      g.add(mesh(rb(IS.w - 0.1, 0.88, IS.d - 0.1, 0.02), KM.cabinet, { y: 0.46 }));
+      g.add(mesh(rb(IS.w, 0.05, IS.d, 0.015), M.varnish, { y: IS.top - 0.025 }));
+    }
     // tabua de carne, limões, faca
-    g.add(mesh(rb(0.36, 0.02, 0.24, 0.01), M.chairWood, { x: 0.1, y: IS.top + 0.01, z: -0.18, ry: 0.1 }));
+    if (board) { board.position.set(0.1, IS.top - 0.005, -0.18); board.rotation.y = 0.1; g.add(board); }
+    else g.add(mesh(rb(0.36, 0.02, 0.24, 0.01), M.chairWood, { x: 0.1, y: IS.top + 0.01, z: -0.18, ry: 0.1 }));
     const lemon = std({ color: '#6fbf2a', roughness: 0.6 });
     for (let i = 0; i < 3; i++) g.add(mesh(new THREE.SphereGeometry(0.028, 12, 10), lemon, { x: 0.02 + i * 0.07, y: IS.top + 0.045, z: -0.2 + (i % 2) * 0.05, cast: false }));
     g.add(mesh(rb(0.16, 0.004, 0.025, 0.002), KM.steel, { x: 0.22, y: IS.top + 0.024, z: -0.12, ry: 0.5, cast: false }));
@@ -274,6 +338,15 @@ export function buildKitchen(scene, ctx) {
     // estações (infinitas)
     interactables.push({ id: 'shakers', pos: new THREE.Vector3(IS.x - 0.85, 1.0, IS.z + 0.1), radius: 1.15, label: 'E — pegar uma coqueteleira' });
     interactables.push({ id: 'glasses', pos: new THREE.Vector3(IS.x + 0.85, 1.0, IS.z + 0.1), radius: 1.15, label: 'E — pegar um copão' });
+  }
+
+  // ---------------------------------------------------------------- caixotes de feira (parede leste)
+  if (M3) {
+    const cx2 = K.maxX - 0.32;
+    put('caixote_batata', cx2, 0, -9.15, 0.08, { size: [0.5, null, 0.5] });
+    put('caixote_cebola', cx2, 0, -8.6, -0.06, { size: [0.5, null, 0.5] });
+    put('caixote_tomate', cx2 + 0.02, 0.24, -8.88, 0.2, { size: [0.46, null, 0.46] });
+    addBox(cx2, -8.88, 0.56, 1.1);
   }
 
   // ---------------------------------------------------------------- lixeira de pedal perto da porta

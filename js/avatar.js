@@ -283,6 +283,7 @@ export function createAvatar(look = DEFAULT_LOOK, opts = {}) {
   const faceTex = faceCanvas.map(c => { c.width = c.height = 512; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
   const faceMat = new THREE.MeshStandardMaterial({ map: faceTex[0], transparent: true, roughness: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const face = new THREE.Mesh(faceGeo(), faceMat);
+  function redrawFace() { [0, 0.55, 1].forEach((b, i) => { drawFace(faceCanvas[i], L, b); faceTex[i].needsUpdate = true; }); }
   face.renderOrder = 1;
   headS.add(face);
 
@@ -408,7 +409,7 @@ export function createAvatar(look = DEFAULT_LOOK, opts = {}) {
     scale = HEIGHT_K[L.height] ?? 1;
     body.scale.setScalar(scale);
     buildBody();
-    [0, 0.55, 1].forEach((b, i) => { drawFace(faceCanvas[i], L, b); faceTex[i].needsUpdate = true; });
+    redrawFace();
     disposeTree(headParts); disposeTree(chestParts);
     const hat = buildHat(HEAD, L);
     if (hat) headParts.add(hat.object);

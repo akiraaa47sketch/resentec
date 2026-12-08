@@ -319,3 +319,11 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; margin: 0 2px; 
 .pk-item small { font-size: 11px; color: #c9a98a; }
 .pk-foot { justify-content: space-between; align-items: center; margin-top: 12px; }
 .pk-free { font-size: 13px; color: #c9a98a; }
+
+/* rostos prontos na personalização */
+.cz-faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
+.cz-face { cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px 6px; border-radius: 12px;
+  background: #ffffff10; border: 1px solid #ffffff22; font-weight: 800; font-size: 11px; }
+.cz-face canvas { width: 54px; height: 54px; }
+.cz-face:hover { background: #ffffff24; }
+.cz-face.on { background: #fff; color: #111; border-color: #fff; box-shadow: 0 0 0 2px #ff2e88; }

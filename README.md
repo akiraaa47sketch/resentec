@@ -20,6 +20,10 @@ balcão com cardápio, cozinha pra inventar drink, cantinho da TV com sofá, juk
 
 O truco não tem mais as vozes gritando "truco/seis/nove/doze"; os pedidos aparecem nos balões.
 
+Os móveis são modelos 3D CC0 com cara de brinquedo (KayKit e Quaternius), recoloridos pro clima do
+bar: cadeiras, mesas, banquetas, sofá, poltrona, luminárias e plantas. Na cozinha entram a geladeira
+retrô, o fogão com coifa, a bancada de armários com pia, a mesa de trabalho, os potes e os caixotes de feira.
+
 Vencer rende dinheiro (fica salvo no navegador) pra gastar no balcão.
 
 ### Seu personagem
@@ -29,11 +33,17 @@ com volume: mangas, calças e calçados de verdade. Dá pra sentar, andar e vira
 
 Para abrir a personalização, use o botão **Personagem** na tela inicial, a tecla **C** ou o 👤 no
 canto da tela. Dá pra escolher:
-- **Rosto**: pele, olhos (8 tipos, ou "sem rosto" como boneco de vitrine), cor dos olhos, sobrancelha, nariz, boca, barba e detalhes
+- **Rosto** no estilo bonequinho (olho oval escuro com brilho, sobrancelha de traço fino, boquinha).
+  Tem 16 rostos prontos: fofo, risonho, espantado, invocado, tristinho, chorão, piscadinha, zoeiro,
+  tímido, nervoso, entediado, de boa, confuso, tonto, sério e deslumbrado. Também dá pra montar o
+  seu com pele, olhos (8 tipos, ou "sem rosto" como boneco de vitrine), cor dos olhos, sobrancelha, nariz, boca, barba e detalhes
   (sardas, bochechas, pinta, cicatriz, olheiras, batom).
-- **Cabelo**: 16 cortes (curto, raspado em degradê, topete, franja, cacheado, black power, moicano,
-  longo liso, longo ondulado, longo cacheado, rabo de cavalo, coque, maria-chiquinha, dread, calvo,
-  careca) e 14 cores.
+- **Cabelo**: 23 cortes e 14 cores. 14 deles são modelos 3D de verdade (pacotes CC0 do Quaternius,
+  encaixados na cabeção do boneco): social, topete, espetado, bagunçado, joãozinho, moicano, punk de
+  lado, juba, longo liso, liso reto, longo de lado, repicado, chanel com tiara e rabo de cavalo.
+  Os outros continuam modelados no código: raspado em degradê, cacheado, black power, longo
+  cacheado, coque, maria-chiquinha, dread, calvo e careca. De chapéu, o cabelo fica achatado
+  embaixo da copa e o resto continua caindo.
 - **Chapéu**: boné, boné pra trás, gorro, palha, fedora, cartola, bucket e bandana.
 - **Óculos**: redondo, quadrado, nerd, aviador escuro, óculos escuro, gatinho, coração e monóculo,
   com a cor da armação.
@@ -115,6 +125,15 @@ Botão **Gráficos** na tela inicial, o ⚙️ no canto ou a tecla **G**. Tem:
 
 Fica tudo salvo no navegador.
 
+### Sons
+Passos que mudam de som na madeira e no piso de cerâmica (cozinha e xadrez do chão), burburinho do
+bar ao fundo (abafado quando você está na cozinha), zumbido da geladeira, rangido da porta vaivém,
+coqueteleira chacoalhando, goles, arrotos depois do copão, tosse quando o drink é miserável demais ou
+o cigarro pega forte, isqueiro, torneira, rolha, moeda no balcão, peças de madeira no xadrez/damas e
+pedras de dominó. Tudo gravação real, com licença livre — veja `assets/sons/CREDITOS.md`
+(Oculus Audio Pack, CC BY 4.0; Kenney e outros, CC0). Se algum arquivo não carregar, o jogo cai
+pro som sintetizado.
+
 ### Jukebox
 Cole um link do SoundCloud (música ou playlist) e toque pelo player oficial do SoundCloud.
 O volume baixa conforme você se afasta. Também tem a "música da casa" (bossa gerada na hora).
@@ -178,10 +197,12 @@ js/avatarParts.js       cabelos, chapéus, óculos, brincos, acessórios e golas
 js/avatarFace.js        rosto desenhado (olhos, boca, nariz, barba, detalhes)
 js/avatarOptions.js     catálogo da personalização e visual salvo
 js/customizer.js        tela de personalização
+js/hairModels.js        carrega os cabelos 3D (assets/cabelos)
+js/models.js            carrega os móveis 3D (assets/modelos), encaixa no tamanho e recolore
 js/people.js            NPCs (usam o avatar)
 js/toon.js              contorno de desenho (passe de tela cheia pela profundidade)
 js/textures.js          texturas procedurais em estilo cartoon (tons chapados + traço de nanquim)
-js/audio.js
+js/audio.js             sons (amostras + sintetizados), ambiente e passos
 js/pool*.js             sinuca (pool-physics.js: física com efeito, roda no node também)
 js/truco/               truco (regras e bots portados do trutec)
 js/games/common.js      tabuleiro, HUD e animações compartilhadas
@@ -189,6 +210,9 @@ js/games/chess*.js      xadrez (motor + mesa 3D)
 js/games/checkers*.js   damas
 js/games/domino*.js     dominó
 js/games/pingpong.js    ping pong
-vendor/                 three.js r170 + BufferGeometryUtils e Reflector (MIT)
+vendor/                 three.js r170 + BufferGeometryUtils, Reflector e GLTFLoader (MIT)
 assets/                 sons de carta (do trutec; cartas: Kenney, CC0)
+assets/sons/            efeitos sonoros (créditos em assets/sons/CREDITOS.md)
+assets/cabelos/         cabelos 3D (Quaternius, CC0; créditos em assets/cabelos/CREDITOS.md)
+assets/modelos/         móveis 3D (KayKit e Quaternius, CC0; créditos em assets/modelos/CREDITOS.md)
 ```

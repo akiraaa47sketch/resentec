@@ -80,7 +80,7 @@ export function createCheckers({ scene, camera, dom, rig, pos, topY, opponent, o
       const to = m.path[k];
       const jump = m.captured.length > 0;
       await tw.to(mesh, board.pos(to), null, jump ? 0.3 : 0.25, 0, jump ? 0.04 : 0.01);
-      SND.playCard();
+      SND.woodPiece();
       // a peça comida nessa perna sai da mesa
       const c = m.captured[k];
       if (c !== undefined && meshes[c]) {

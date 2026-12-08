@@ -1,5 +1,8 @@
-// Áudio: samples (cartas, vindos do trutec) + sons sintetizados
+// Áudio: samples gravados (cartas do trutec; passos, vidro, madeira, líquido, arroto,
+// tosse, isqueiro, burburinho do bar... dos pacotes CC0 do Kenney e outros, e do
+// Oculus Audio Pack, CC BY 4.0 — créditos em assets/sons/CREDITOS.md) + sons sintetizados
 // (bolas de sinuca, caçapa, taco) e uma musiquinha da jukebox feita no WebAudio.
+// Se um sample não carregar, o som sintetizado antigo entra no lugar.
 
 let ctx = null;
 let master = null;
@@ -10,6 +13,10 @@ const FILES = {
   deal1: 'assets/card-deal-1.wav', deal2: 'assets/card-deal-2.wav', deal3: 'assets/card-deal-3.wav', deal4: 'assets/card-deal-4.wav',
   click: 'assets/sons/clique-suave.wav', ok: 'assets/sons/confirmar.wav', err: 'assets/sons/erro.wav'
 };
+// grupos com variações: nome-1.mp3 ... nome-N.mp3
+const GROUPS = { 'step-wood': 5, 'step-tile': 5, burp: 3, cough: 3, gulp: 2, 'glass-place': 3, creak: 3, wood: 4, domino: 3 };
+for (const [g, n] of Object.entries(GROUPS)) for (let i = 1; i <= n; i++) FILES[`${g}-${i}`] = `assets/sons/${g}-${i}.mp3`;
+for (const k of ['pour', 'shake', 'sink', 'faucet-on', 'cork', 'cup-place', 'coin', 'ignite', 'lighter-click', 'amb-bar', 'amb-fridge']) FILES[k] = `assets/sons/${k}.mp3`;
 
 export function initAudio() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -24,17 +31,79 @@ export function initAudio() {
   }
 }
 
-export function play(name, vol = 1, rate = 1) {
-  if (!ctx) return;
+export function play(name, vol = 1, rate = 1, { when = 0, dur = 0 } = {}) {
+  if (!ctx) return false;
   const buf = buffers.get(name);
-  if (!buf) return;
+  if (!buf) return false;
   const src = ctx.createBufferSource();
   src.buffer = buf;
   src.playbackRate.value = rate;
   const g = ctx.createGain();
-  g.gain.value = vol;
+  const t0 = ctx.currentTime + when;
+  g.gain.setValueAtTime(vol, t0);
   src.connect(g).connect(master);
-  src.start();
+  src.start(t0);
+  if (dur) { g.gain.setValueAtTime(vol, t0 + Math.max(0, dur - 0.15)); g.gain.linearRampToValueAtTime(0.0001, t0 + dur); src.stop(t0 + dur + 0.02); }
+  return true;
+}
+// uma variação qualquer do grupo, com o tom um pouquinho diferente (não fica repetitivo)
+let lastVar = {};
+export function sfx(group, vol = 1, pitch = 0.06) {
+  const n = GROUPS[group] || 1;
+  let i = 1 + Math.floor(Math.random() * n);
+  if (n > 1 && i === lastVar[group]) i = (i % n) + 1;
+  lastVar[group] = i;
+  return play(`${group}-${i}`, vol, 1 + (Math.random() * 2 - 1) * pitch);
+}
+// som contínuo (loop) com volume e filtro ajustáveis: burburinho, geladeira, coqueteleira
+export function loop(name, vol = 1) {
+  if (!ctx || !buffers.get(name)) return null;
+  const src = ctx.createBufferSource();
+  src.buffer = buffers.get(name);
+  src.loop = true;
+  // pula o "respiro" que o MP3 põe no começo/fim pra emenda não estalar
+  src.loopStart = Math.min(0.06, src.buffer.duration * 0.1); src.loopEnd = src.buffer.duration - 0.06;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000;
+  const g = ctx.createGain(); g.gain.value = 0;
+  src.connect(lp).connect(g).connect(master);
+  src.start(0, src.loopStart);
+  const h = {
+    set(v, cutoff = 20000, k = 0.15) { const t = ctx.currentTime; g.gain.setTargetAtTime(v, t, k); lp.frequency.setTargetAtTime(cutoff, t, k); },
+    stop(fade = 0.15) { const t = ctx.currentTime; g.gain.setTargetAtTime(0, t, fade / 3); try { src.stop(t + fade + 0.05); } catch (e) { /* já parou */ } }
+  };
+  h.set(vol);
+  return h;
+}
+// ambiente: burburinho do salão (abafado na cozinha) e o zumbido da geladeira
+let amb = null;
+export function ambience(where, fridgeDist = 99, muted = false) {
+  if (!ctx) return;
+  if (!amb) {
+    const bar = loop('amb-bar', 0);
+    if (!bar) return; // ainda carregando
+    amb = { bar, fridge: null };
+  }
+  if (!amb.fridge) amb.fridge = loop('amb-fridge', 0);
+  if (muted) { amb.bar.set(0.04, 1200, 0.5); amb.fridge && amb.fridge.set(0, 20000, 0.5); return; }
+  if (where === 'kitchen') amb.bar.set(0.1, 650, 0.6);
+  else amb.bar.set(0.22, 20000, 0.6);
+  if (amb.fridge) amb.fridge.set(where === 'kitchen' ? Math.max(0, 0.32 - fridgeDist * 0.05) : 0, 20000, 0.6);
+}
+// passos: madeira no salão, piso frio na cozinha e no xadrez do balcão
+export function step(surface, run = false) { sfx(surface === 'tile' ? 'step-tile' : 'step-wood', run ? 0.55 : 0.38, 0.08); }
+export function burp(vol = 0.7) { sfx('burp', vol, 0.08); }
+export function cough(vol = 0.6) { sfx('cough', vol, 0.05); }
+export function coin() { play('coin', 0.5); }
+export function cork() { play('cork', 0.55, 0.95 + Math.random() * 0.1); }
+export function creak(vol = 0.4) { sfx('creak', vol, 0.1); }
+export function woodPiece() { sfx('wood', 0.6, 0.08); }
+export function dominoClack() { sfx('domino', 0.55, 0.1); }
+export function lighter() { play('lighter-click', 0.5); play('ignite', 0.45, 1.15, { when: 0.12 }); }
+export function sink() { play('faucet-on', 0.45); play('sink', 0.5, 1, { when: 0.25, dur: 2.2 }); }
+export function placeItem(kind) {
+  if (kind === 'copao') return play('cup-place', 0.5, 0.95 + Math.random() * 0.1) || clink(0.12);
+  if (kind === 'soft') return sfx('wood', 0.3, 0.1);
+  return sfx('glass-place', 0.45) || clink(0.18);
 }
 
 export function playCard() { play('play' + (1 + Math.floor(Math.random() * 4)), 0.7); }
@@ -113,6 +182,7 @@ export function cueHit(power) {
 // gole: dois "glup" graves
 export function gulp() {
   if (!ctx) return;
+  if (sfx('gulp', 0.75, 0.06)) return;
   const now = ctx.currentTime;
   for (let i = 0; i < 2; i++) {
     const t = now + i * 0.22;
@@ -125,6 +195,7 @@ export function gulp() {
 // despejando: chiado borbulhante
 export function pour(sec = 0.6) {
   if (!ctx) return;
+  if (play('pour', 0.55, 0.95 + Math.random() * 0.1, { dur: Math.min(2.3, sec + 0.15) })) return;
   const now = ctx.currentTime;
   const n = ctx.createBufferSource(); n.buffer = noise(); n.loop = true;
   const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(700, now); f.frequency.linearRampToValueAtTime(1300, now + sec); f.Q.value = 3;
@@ -149,6 +220,7 @@ export function rattle() {
 // tlim de vidro (pousar/pegar)
 export function clink(vol = 0.25) {
   if (!ctx) return;
+  if (sfx('glass-place', Math.min(0.8, vol * 2.2))) return;
   const now = ctx.currentTime;
   for (const fr of [2900, 4400]) {
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = fr * (0.95 + Math.random() * 0.1);

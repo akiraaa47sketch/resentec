@@ -94,7 +94,7 @@ export function createBarMenu({ wallet, onBuy, onClose, canBuy = () => true, onF
     const it = CATALOG[cat].items[idx];
     if (!canBuy(it)) { SND.play('err', 0.5); onFull(it); return; }
     if (!wallet.spend(it.price)) { SND.play('err', 0.5); el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 400); return; }
-    SND.play('ok', 0.5);
+    SND.play('ok', 0.4); SND.coin();
     onBuy(it);
     render();
   }

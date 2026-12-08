@@ -114,7 +114,7 @@ export function createChess({ scene, camera, dom, rig, pos, topY, opponent, onEx
       ps.push(tw.to(meshes[rf], board.pos(rt), null, 0.35, 0.1, 0.03));
     }
     await Promise.all(ps);
-    SND.playCard();
+    SND.woodPiece();
     s = CE.makeMove(s, m);
     last = m;
     sync();

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
 import { roundedBox } from './geo.js';
+import { hairModel } from './hairModels.js';
 
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -202,9 +203,41 @@ function lock(pts, r0, mat) {
   return new THREE.Mesh(g, mat);
 }
 
-export function buildHair(H, L, hat) {
+// cabelo modelado (Quaternius, CC0): já vem encaixado na cabeça; de chapéu, o que fica
+// embaixo da copa é achatado rente ao couro cabeludo (o resto, tipo o comprido, continua caindo)
+function squashUnderHat(H, src, hat) {
+  const g = src.clone(); g.userData = {};
+  const cov = hat.covHair || hat.cov, p = g.attributes.position, v = new THREE.Vector3(), d = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i); d.copy(v).sub(H.C);
+    const len = d.length(); d.normalize();
+    const hc = cov(d); if (hc <= 0) continue;
+    const off = len - H.R(d), off2 = off * (1 - hc) + Math.min(off, 0.008) * hc;
+    H.surf(d, off2, v); p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+function modelHair(H, L, hat, parts) {
+  const grp = new THREE.Group();
+  const mat = hairMaterial(L.hairColor, { side: THREE.DoubleSide });
+  const capMat = hairMaterial(new THREE.Color(L.hairColor).multiplyScalar(0.82));
+  // moicano: só a crista vem do modelo; os lados raspados são o degradê procedural
+  if (L.hair === 'moicano') grp.add(buildHair(H, { ...L, hair: 'raspado' }, hat, true));
+  for (const p of parts) {
+    if (hat && p.accent) continue; // tiara some embaixo do chapéu
+    const g = hat ? squashUnderHat(H, p.geo, hat) : p.geo;
+    const m = p.accent ? new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.45 }) : p.cap ? capMat : mat;
+    grp.add(new THREE.Mesh(g, m));
+  }
+  return grp;
+}
+
+export function buildHair(H, L, hat, procedural = false) {
   const st = L.hair;
   if (st === 'careca') return null;
+  const model = procedural ? null : hairModel(st);
+  if (model) return modelHair(H, L, hat, model);
   const grp = new THREE.Group();
   const col = L.hairColor;
   const n4 = (d, f) => noise3(d.x * f + 7, d.y * f + 3, d.z * f + 11);
@@ -625,7 +658,7 @@ export function buildGlasses(H, L) {
 }
 
 // ---------------------------------------------------------------- acessórios
-const hairOut = (L) => ({ black: 0.19, cacheado: 0.08, cacheadoLongo: 0.08, dread: 0.05, moicano: 0.03, topete: 0.05, franja: 0.05, curto: 0.06, ondulado: 0.05, careca: 0.01, raspado: 0.015 }[L.hair] ?? 0.04);
+const hairOut = (L) => ({ curto: 0.07, topete: 0.07, espetado: 0.08, baguncado: 0.08, franja: 0.04, juba: 0.09, punk: 0.04, longo: 0.06, liso: 0.06, ondulado: 0.07, repicado: 0.07, chanel: 0.07, rabo: 0.06, black: 0.19, cacheado: 0.08, cacheadoLongo: 0.08, dread: 0.05, moicano: 0.03, topete: 0.05, franja: 0.05, curto: 0.06, ondulado: 0.05, careca: 0.01, raspado: 0.015 }[L.hair] ?? 0.04);
 export function buildAccessory(H, T, L) {
   const st = L.acc;
   if (!st || st === 'nenhum') return null;
