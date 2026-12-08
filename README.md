@@ -29,8 +29,10 @@ com volume: mangas, calças e calçados de verdade. Dá pra sentar, andar e vira
 
 Para abrir a personalização, use o botão **Personagem** na tela inicial, a tecla **C** ou o 👤 no
 canto da tela. Dá pra escolher:
-- **Rosto** no estilo bonequinho (olho oval escuro com brilho, sobrancelha de traço fino, boquinha):
-  pele, olhos (8 tipos, ou "sem rosto" como boneco de vitrine), cor dos olhos, sobrancelha, nariz, boca, barba e detalhes
+- **Rosto** no estilo bonequinho (olho oval escuro com brilho, sobrancelha de traço fino, boquinha).
+  Tem 16 rostos prontos: fofo, risonho, espantado, invocado, tristinho, chorão, piscadinha, zoeiro,
+  tímido, nervoso, entediado, de boa, confuso, tonto, sério e deslumbrado. Também dá pra montar o
+  seu com pele, olhos (8 tipos, ou "sem rosto" como boneco de vitrine), cor dos olhos, sobrancelha, nariz, boca, barba e detalhes
   (sardas, bochechas, pinta, cicatriz, olheiras, batom).
 - **Cabelo**: 23 cortes e 14 cores. 14 deles são modelos 3D de verdade (pacotes CC0 do Quaternius,
   encaixados na cabeção do boneco): social, topete, espetado, bagunçado, joãozinho, moicano, punk de
@@ -48,13 +50,6 @@ canto da tela. Dá pra escolher:
 - **Calça e pé**: calça, jeans, cargo, pantalona, bermuda ou short; tênis, tênis cano alto, sapato
   ou chinelo, e a cor do calçado.
 - **Corpo**: magro, normal ou fortinho, e altura.
-
-**Expressões**: aperte **X** (ou o 😀 no canto) e escolha uma das 15 caras: feliz, surpreso,
-bravo, triste, chorando, piscadinha, língua, vergonha, nervoso, tédio, contente, confuso, tonto,
-sério e deslumbrado (olho de estrela). Sua cara também muda sozinha. Fica contente quando
-bebe e chora com drink miserável. Tosse dá cara de nervoso e arroto dá vergonha. Alegrinho você fica
-contente e muito louco fica tonto. O retratinho no canto mostra sua cara mesmo em 1ª pessoa, e os
-NPCs do bar também fazem caras de vez em quando.
 
 O visual fica salvo no navegador. Aperte **V** pra alternar entre 1ª e 3ª pessoa e ver seu boneco
 andando pelo bar.
@@ -153,7 +148,6 @@ O volume baixa conforme você se afasta. Também tem a "música da casa" (bossa 
 | `T` | tragar o cigarro aceso |
 | `V` | câmera em 1ª / 3ª pessoa |
 | `C` | personalizar o personagem |
-| `X` | expressões (fazer cara de feliz, bravo, chorando, tonto...) |
 | `O` | liga/desliga o contorno de desenho |
 | `G` | menu de gráficos |
 | `Esc` | sair do jogo / levantar |
@@ -199,7 +193,6 @@ js/avatarParts.js       cabelos, chapéus, óculos, brincos, acessórios e golas
 js/avatarFace.js        rosto desenhado (olhos, boca, nariz, barba, detalhes)
 js/avatarOptions.js     catálogo da personalização e visual salvo
 js/customizer.js        tela de personalização
-js/emotes.js            menu de expressões e retratinho do rosto no canto
 js/hairModels.js        carrega os cabelos 3D (assets/cabelos)
 js/people.js            NPCs (usam o avatar)
 js/toon.js              contorno de desenho (passe de tela cheia pela profundidade)

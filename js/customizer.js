@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { createAvatar } from './avatar.js';
 import { TABS, randomLook, DEFAULT_LOOK } from './avatarOptions.js';
+import { drawPortrait } from './avatarFace.js';
 
 const FACE_TABS = new Set(['rosto', 'cabelo', 'chapeu', 'oculos']);
 
@@ -58,8 +59,20 @@ export function createCustomizer({ renderer, onClose, draw }) {
       const box = document.createElement('div'); box.className = 'cz-group';
       const h = document.createElement('div'); h.className = 'cz-glabel'; h.textContent = g.label;
       box.appendChild(h);
-      const row = document.createElement('div'); row.className = g.colors ? 'cz-swatches' : 'cz-chips';
-      if (g.colors) {
+      const row = document.createElement('div'); row.className = g.colors ? 'cz-swatches' : g.faces ? 'cz-faces' : 'cz-chips';
+      if (g.faces) { // rostos prontos: miniatura de cada um com a pele e o cabelo atuais
+        for (const [id, label] of g.options) {
+          const c = document.createElement('div');
+          c.className = 'cz-face' + ((look[g.key] || 'montar') === id ? ' on' : '');
+          const cv = document.createElement('canvas'); cv.width = cv.height = 96;
+          drawPortrait(cv, { ...look, face: id });
+          const nm = document.createElement('span'); nm.textContent = label;
+          c.append(cv, nm);
+          c.title = id === 'montar' ? 'Monta o rosto com os olhos, a sobrancelha e a boca escolhidos abaixo' : label;
+          c.onclick = () => set(g.key, id);
+          row.appendChild(c);
+        }
+      } else if (g.colors) {
         for (const c of g.colors) {
           const s = document.createElement('div');
           s.className = 'cz-sw' + (look[g.key] === c ? ' on' : '');
@@ -82,6 +95,8 @@ export function createCustomizer({ renderer, onClose, draw }) {
   }
   function set(k, v) {
     look[k] = v;
+    // mexeu numa peça do rosto: volta pro rosto montado (senão o rosto pronto esconde a troca)
+    if (['eyes', 'brows', 'mouth'].includes(k)) look.face = 'montar';
     avatar.setLook(look);
     buildBody();
   }

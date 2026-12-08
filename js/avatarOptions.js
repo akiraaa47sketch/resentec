@@ -13,6 +13,7 @@ export const TABS = [
   {
     id: 'rosto', label: 'Rosto', groups: [
       { key: 'skin', label: 'Pele', colors: SKINS },
+      { key: 'face', label: 'Rosto pronto', faces: true, options: [['montar', 'Montar'], ['fofo', 'Fofo'], ['risonho', 'Risonho'], ['espantado', 'Espantado'], ['invocado', 'Invocado'], ['tristinho', 'Tristinho'], ['chorao', 'Chorão'], ['piscadinha', 'Piscadinha'], ['zoeiro', 'Zoeiro'], ['timido', 'Tímido'], ['nervoso', 'Nervoso'], ['entediado', 'Entediado'], ['deBoa', 'De boa'], ['confuso', 'Confuso'], ['tonto', 'Tonto'], ['serio', 'Sério'], ['deslumbrado', 'Deslumbrado']] },
       { key: 'eyes', label: 'Olhos', options: [['normal', 'Normal'], ['grande', 'Grandão'], ['feliz', 'Feliz'], ['sono', 'Com sono'], ['bravo', 'Bravo'], ['pontinho', 'Pontinho'], ['cilios', 'Com cílios'], ['piscando', 'Piscadinha'], ['nenhum', 'Sem rosto']] },
       { key: 'eyeColor', label: 'Cor dos olhos', colors: EYE_COLORS },
       { key: 'brows', label: 'Sobrancelha', options: [['normal', 'Normal'], ['grossa', 'Grossa'], ['fina', 'Fina'], ['brava', 'Brava'], ['preocupada', 'Preocupada'], ['monocelha', 'Monocelha'], ['nenhuma', 'Nenhuma']] },
@@ -73,7 +74,7 @@ export const TABS = [
 ];
 
 export const DEFAULT_LOOK = {
-  skin: '#d9a47c', eyes: 'normal', eyeColor: '#3b2314', brows: 'normal', nose: 'bolinha', mouth: 'sorriso', beard: 'nenhuma', marks: 'nenhum',
+  skin: '#d9a47c', face: 'montar', eyes: 'normal', eyeColor: '#3b2314', brows: 'normal', nose: 'bolinha', mouth: 'sorriso', beard: 'nenhuma', marks: 'nenhum',
   hair: 'curto', hairColor: '#2a1a10', hat: 'nenhum', hatColor: '#1f4fa8', glasses: 'nenhum', glassesColor: '#1a1a1a',
   acc: 'nenhum', accColor: '#c43c2c', top: 'camiseta', pattern: 'liso', topColor: '#3a6ea5', topColor2: '#f2f2f2',
   bottom: 'jeans', bottomColor: '#3b4b6b', shoes: 'tenis', shoeColor: '#1d1512', build: 'normal', height: 'medio',
@@ -93,6 +94,7 @@ export function randomLook() {
   if (Math.random() < 0.5) L.acc = 'nenhum';
   if (Math.random() < 0.6) L.earrings = 'nenhum';
   if (L.eyes === 'nenhum' && Math.random() < 0.8) L.eyes = 'normal';
+  if (Math.random() < 0.5) L.face = 'montar';
   if (Math.random() < 0.5) L.beard = 'nenhuma';
   if (Math.random() < 0.5) L.marks = 'nenhum';
   if (Math.random() < 0.6) L.pattern = 'liso';

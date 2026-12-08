@@ -283,8 +283,7 @@ export function createAvatar(look = DEFAULT_LOOK, opts = {}) {
   const faceTex = faceCanvas.map(c => { c.width = c.height = 512; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
   const faceMat = new THREE.MeshStandardMaterial({ map: faceTex[0], transparent: true, roughness: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const face = new THREE.Mesh(faceGeo(), faceMat);
-  let expr = null, exprUntil = 0, baseExpr = null;
-  function redrawFace() { [0, 0.55, 1].forEach((b, i) => { drawFace(faceCanvas[i], L, b, expr); faceTex[i].needsUpdate = true; }); }
+  function redrawFace() { [0, 0.55, 1].forEach((b, i) => { drawFace(faceCanvas[i], L, b); faceTex[i].needsUpdate = true; }); }
   face.renderOrder = 1;
   headS.add(face);
 
@@ -503,24 +502,6 @@ export function createAvatar(look = DEFAULT_LOOK, opts = {}) {
   const look3 = new THREE.Vector3();
   let hasLook = false;
   let nextBlink = 1 + Math.random() * 3, blinkT = -1;
-  // expressão: troca a cara por um tempo (dur em s; 0 = fica até trocar de novo)
-  let exprNow = 0;
-  function setExpression(name = null, dur = 0) {
-    const n = name || null;
-    if (dur > 0) exprUntil = exprNow + dur; else { baseExpr = n; if (exprUntil > exprNow) return; exprUntil = 0; }
-    if (n !== expr) { expr = n; redrawFace(); }
-  }
-  // NPC: de vez em quando faz uma cara (ri, pisca, fica entediado...)
-  const MOODS = ['feliz', 'feliz', 'contente', 'contente', 'piscada', 'lingua', 'surpreso', 'tedio', 'confuso', 'serio', 'vergonha', 'estrela', 'bravo', 'nervoso'];
-  let nextMood = 4 + Math.random() * 14;
-  function tickExpression(t) {
-    exprNow = t;
-    if (exprUntil && t > exprUntil) { exprUntil = 0; if (expr !== baseExpr) { expr = baseExpr; redrawFace(); } }
-    if (o.ambient && t > nextMood) {
-      nextMood = t + 9 + Math.random() * 22;
-      setExpression(MOODS[Math.floor(Math.random() * MOODS.length)], 2 + Math.random() * 3);
-    }
-  }
   let lastT = 0, walkPhase = 0, walkAmp = 0, walkSpeed = 0;
   const lp = new THREE.Vector3(), lt = new THREE.Vector3();
   const sitBase = {};
@@ -574,7 +555,6 @@ export function createAvatar(look = DEFAULT_LOOK, opts = {}) {
     hb.rotation.z += (roll - hb.rotation.z) * kk;
     // piscar
     // piscar: pálpebra desce (meio → fechado) e sobe (meio → aberto); às vezes pisca duas vezes
-    tickExpression(t);
     if (blinkT < 0 && t > nextBlink) blinkT = 0;
     if (blinkT >= 0) {
       blinkT += dt;
@@ -591,8 +571,7 @@ export function createAvatar(look = DEFAULT_LOOK, opts = {}) {
     group, mesh: headMesh, bones, tag,
     head: bones.head, torso: bones.chest, arms: [],
     get look() { return { ...L }; },
-    setLook, setPose, setExpression, tickExpression,
-    get expression() { return expr; },
+    setLook, setPose,
     setWalk(speed) { walkSpeed = speed; },
     headWorld(out = new THREE.Vector3()) {
       bones.head.getWorldPosition(out);

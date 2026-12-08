@@ -5,5 +5,5 @@ import { createAvatar } from './avatar.js';
 // opts: { name, seated, table (altura da mesa), reach (distância até a borda da mesa), look: {...} }
 export function buildPerson(opts = {}) {
   const { name = null, seated = true, table = 0.76, reach = 0.3, look = {} } = opts;
-  return createAvatar(look, { seated, table, reach, name, ambient: opts.ambient ?? true });
+  return createAvatar(look, { seated, table, reach, name });
 }

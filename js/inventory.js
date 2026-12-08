@@ -17,7 +17,7 @@ const HAND = new THREE.Vector3(0.18, -0.16, -0.42);
 const HELD_SCALE = 0.5; // na mão fica menorzinho pra não tampar a tela
 const MOUTH = new THREE.Vector3(0.035, -0.09, -0.2);
 
-export function createInventory({ scene, camera, fx, bar, toast, isInside, mood = () => {} }) {
+export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
   const slots = new Array(SLOTS).fill(null);
   let sel = 0;
   const world = [];          // { item, mesh }
@@ -336,11 +336,7 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside, mood 
         const left = it.goles ? `${it.goles} gole${it.goles > 1 ? 's' : ''}` : 'acabou';
         toast(`${it.name}: ${pickMsg(k)} (${left}) — ${fx.levelName()}`, 2600);
         // acabou o copo (ou o drink era um crime): arroto / tossida
-        if (it.misery >= 4) mood('chorando', 2.8);                      // drink criminoso: chora
-        else if (it.misery >= 3) mood('nervoso', 1.8);
-        else if (it.alc >= 2.5) mood('surpreso', 1.4);
-        else mood('contente', 1.4);
-        if (!it.goles && Math.random() < 0.6) setTimeout(() => { SND.burp(); mood('vergonha', 1.6); }, 900);
+        if (!it.goles && Math.random() < 0.6) setTimeout(() => SND.burp(), 900);
         else if (it.misery >= 4 && Math.random() < 0.4) setTimeout(() => SND.cough(0.5), 700);
         if (!it.goles) emptyGlass(it);
         changed();
@@ -356,9 +352,8 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside, mood 
         SND.gulp();
         const k = (I.mis || 0) >= 2 && Math.random() < 0.5 ? 'miseria' : I.teor >= 2.5 ? 'fogo' : I.teor >= 1.2 ? 'forte' : I.teor > 0 ? 'leve' : I.teor < 0 ? 'corta' : 'zero';
         toast(`${it.type === 'bottle' ? 'Gole no gargalo' : 'Gole'} de ${I.short || I.name}: ${pickMsg(k)} — ${fx.levelName()}`, 2600);
-        mood((I.mis || 0) >= 2 ? 'chorando' : I.teor >= 3 ? 'nervoso' : 'contente', (I.mis || 0) >= 2 ? 2.4 : 1.4);
         if (I.teor >= 3 && Math.random() < 0.35) setTimeout(() => SND.cough(0.45), 800);
-        else if (Math.random() < 0.15) setTimeout(() => { SND.burp(0.6); mood('vergonha', 1.6); }, 900);
+        else if (Math.random() < 0.15) setTimeout(() => SND.burp(0.6), 900);
         if (it.type === 'mixer' && it.doses <= 0) removeSel();
         else { if (it.type === 'bottle' && it.doses <= 0) it.name = `${I.short} (vazia)`; changed(); }
       });

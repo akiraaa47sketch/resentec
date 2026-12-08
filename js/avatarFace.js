@@ -1,5 +1,5 @@
 // Rosto do avatar no estilo "bonequinho fofo": olho oval escuro com brilho, sobrancelha de
-// traço fino, boca pequena e expressões (feliz, bravo, chorando, tonto, olho de estrela...).
+// traço fino e boca pequena, com rostos prontos (risonho, invocado, chorão, tonto, deslumbrado...).
 // Desenhado num canvas 512x512 que vai como decalque na frente da cabeça (avatar.js).
 // Escala: 512 px = FACE_W metros; o meio do canvas fica FACE_CY acima do osso da cabeça.
 export const FACE_W = 0.56;
@@ -26,30 +26,26 @@ function ell(g, x, y, rx, ry, rot = 0) { g.beginPath(); g.ellipse(x, y, rx, ry, 
 const lerp = (a, b, t) => a + (b - a) * t;
 function rnd(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
-// ---------------------------------------------------------------- expressões
-// Cada uma troca olho, sobrancelha e boca (e põe lágrima, vergonha, suor...).
-// Sem expressão (null) vale o que a pessoa escolheu no personagem.
-export const EXPRESSIONS = {
-  feliz: { eyes: 'happy', brows: 'normal', mouth: 'open' },
-  surpreso: { eyes: 'wide', brows: 'raised', mouth: 'o' },
-  bravo: { eyes: 'oval', brows: 'angry', mouth: 'frown' },
-  triste: { eyes: 'oval', brows: 'worried', mouth: 'frown' },
-  chorando: { eyes: 'x', brows: 'worried', mouth: 'cry', tears: true },
-  piscada: { eyes: 'oval', wink: true, brows: 'normal', mouth: 'smile' },
-  lingua: { eyes: 'oval', wink: true, brows: 'mischief', mouth: 'tongue' },
-  vergonha: { eyes: 'oval', brows: 'worried', mouth: 'flat', blush: true },
+// ---------------------------------------------------------------- rostos prontos
+// Cada um define olho, sobrancelha e boca (e lágrima, vergonha, suor...).
+// 'montar' (ou nenhum) usa as peças escolhidas uma a uma (olhos, sobrancelha, boca).
+export const FACES = {
+  fofo: { eyes: 'oval', brows: 'normal', mouth: 'smile' },
+  risonho: { eyes: 'happy', brows: 'normal', mouth: 'open' },
+  espantado: { eyes: 'wide', brows: 'raised', mouth: 'o' },
+  invocado: { eyes: 'oval', brows: 'angry', mouth: 'frown' },
+  tristinho: { eyes: 'oval', brows: 'worried', mouth: 'frown' },
+  chorao: { eyes: 'x', brows: 'worried', mouth: 'cry', tears: true },
+  piscadinha: { eyes: 'oval', wink: true, brows: 'normal', mouth: 'smile' },
+  zoeiro: { eyes: 'oval', wink: true, brows: 'mischief', mouth: 'tongue' },
+  timido: { eyes: 'oval', brows: 'worried', mouth: 'flat', blush: true },
   nervoso: { eyes: 'oval', brows: 'worried', mouth: 'grit', sweat: true },
-  tedio: { eyes: 'half', brows: 'flat', mouth: 'o' },
-  contente: { eyes: 'closed', brows: 'normal', mouth: 'smile' },
+  entediado: { eyes: 'half', brows: 'flat', mouth: 'o' },
+  deBoa: { eyes: 'closed', brows: 'normal', mouth: 'smile' },
   confuso: { eyes: 'oval', brows: 'confused', mouth: 'o' },
   tonto: { eyes: 'spiral', brows: 'none', mouth: 'O' },
   serio: { eyes: 'half', brows: 'flat', mouth: 'flat' },
-  estrela: { eyes: 'star', brows: 'normal', mouth: 'open' }
-};
-export const EXPRESSION_LABELS = {
-  feliz: 'Feliz', surpreso: 'Surpreso', bravo: 'Bravo', triste: 'Triste', chorando: 'Chorando', piscada: 'Piscadinha',
-  lingua: 'Língua', vergonha: 'Vergonha', nervoso: 'Nervoso', tedio: 'Tédio', contente: 'Contente', confuso: 'Confuso',
-  tonto: 'Tonto', serio: 'Sério', estrela: 'Deslumbrado'
+  deslumbrado: { eyes: 'star', brows: 'normal', mouth: 'open' }
 };
 // o que o personagem escolheu vira o mesmo vocabulário das expressões
 const LOOK_EYES = { normal: 'oval', grande: 'big', feliz: 'happy', sono: 'half', bravo: 'angryEye', pontinho: 'dot', cilios: 'lash', piscando: 'oval' };
@@ -323,14 +319,14 @@ function marks(g, L) {
 }
 
 // blink: 0 = olho aberto .. 1 = fechado (true também vale como fechado)
-// expr: nome em EXPRESSIONS (ou null pra cara normal do personagem)
-export function drawFace(canvas, L, blink = 0, expr = null) {
+// L.face: nome em FACES (rosto pronto) ou 'montar' (peças escolhidas uma a uma)
+export function drawFace(canvas, L, blink = 0) {
   if (blink === true) blink = 1; else if (!blink) blink = 0;
   const g = canvas.getContext('2d');
   g.clearRect(0, 0, canvas.width, canvas.height);
   g.save();
   g.scale(canvas.width / 512, canvas.height / 512);
-  const E = expr && EXPRESSIONS[expr];
+  const E = FACES[L.face] || null;
   const blank = L.eyes === 'nenhum' && !E; // "sem rosto", igual boneco de vitrine
   marks(g, L);
   beard(g, L);
@@ -349,4 +345,32 @@ export function drawFace(canvas, L, blink = 0, expr = null) {
     if (E && E.sweat) sweat(g);
   }
   g.restore();
+}
+
+// retratinho redondo (cabeça + rosto + calota de cabelo), usado nos botões da personalização
+const big = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+if (big) big.width = big.height = 512;
+export function drawPortrait(c, L) {
+  const g = c.getContext('2d'), w = c.width;
+  const cx = w / 2, cy = w * 0.53, r = w * 0.45;
+  g.clearRect(0, 0, w, w);
+  g.fillStyle = L.skin; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+  drawFace(big, L, 0);
+  // o decalque do rosto tem 0.56 m numa cabeça de 0.67 m, com o meio 5 cm abaixo do centro
+  // (com zoom: no ícone pequeno os traços precisam aparecer)
+  const Z = 1.4, s = 2 * r * (0.56 / 0.67) * Z;
+  g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
+  g.drawImage(big, cx - s / 2, cy + 2 * r * (0.05 / 0.67) * Z - s / 2, s, s);
+  g.restore();
+  if (L.hair !== 'careca' && L.hair !== 'raspado' && L.hair !== 'calvo') {
+    g.fillStyle = L.hairColor;
+    g.beginPath(); g.moveTo(cx - r * 1.05, cy + r * 0.05);
+    g.arc(cx, cy, r * 1.06, Math.PI, Math.PI * 2);
+    g.lineTo(cx + r * 1.05, cy + r * 0.05);
+    g.quadraticCurveTo(cx + r * 0.85, cy - r * 0.95, cx, cy - r * 0.78);
+    g.quadraticCurveTo(cx - r * 0.85, cy - r * 0.95, cx - r * 1.05, cy + r * 0.05);
+    g.fill();
+  }
+  g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = Math.max(1, w / 40);
+  g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
 }
