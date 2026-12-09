@@ -1,6 +1,6 @@
 # Créditos dos sons
 
-Todos os sons foram convertidos pra mono, cortados e com o volume ajustado (MP3, menos os da sinuca e do ping pong, em WAV).
+Todos os sons foram convertidos pra mono, cortados e com o volume ajustado (MP3; as batidas curtas e os loops que precisam emendar ficam em WAV).
 
 ## CC BY 4.0 (precisa dar o crédito)
 
@@ -27,8 +27,6 @@ Modificado (cortado, volume, MP3 mono).
   - via https://github.com/Boyquotes/kenney-impact-sounds-for-godot e https://github.com/Boyquotes/kenney-rpg-audio-for-godot
 - **CC0 Public Domain Sounds** (https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds), CC0:
   - `cough-1..3` (80-CC0-creature-SFX/cough_01..03)
-  - `pour` (100-cc0-sfx-2/sfx100v2_loop_water_01)
-  - `shake` (bb - Bottle Plops/Bottle - Shake 1)
   - `sink` (bb - Fans and Drones/Sink and Faucet)
   - `amb-fridge` (bb - Fans and Drones/Refridgerator)
   - `cork` (BB_Retail Therapy Sample Pack/Cork Lid 1)
@@ -55,7 +53,29 @@ Modificado (cortado, volume, MP3 mono).
   - `pingpong-table-1..4` ([Ping Pong Ball.wav](https://freesound.org/s/445164/), BrendanSound12)
   - `pingpong-table-5` ([ping pong ball](https://freesound.org/s/859918/), DigPro120)
   - a rede e o chão usam os quiques da mesa, mais graves e abafados
-- **plinkfx** (https://github.com/maximilianfeix/plinkfx), sons CC0: `gulp-1..2` (potion-drink-1..2), `ignite` (ignite-1)
+- **Xadrez e damas** — peças de madeira de verdade num tabuleiro, gravações do Freesound (https://freesound.org), todas CC0.
+  Fatias tiradas de [Pxxny/Chess-Career-Mode](https://github.com/Pxxny/Chess-Career-Mode/tree/fb87acf3ac0b1643356c81dfbbb7818c92620ce6/public/audio/chess),
+  [devvinish/vinish-games-assets](https://github.com/devvinish/vinish-games-assets/tree/b2092bc1397c9d5cf584fa08c2313e69f9b82ca5/checkers/snd)
+  e [brianhliou/mistboard](https://github.com/brianhliou/mistboard/tree/8088d2dd5fa27d7e2b530e76d6382e2700a8fb8f/apps/web/public/sound/wood)
+  (cada um lista a origem e a licença); aqui só cortei, encurtei a cauda e nivelei. As damas usam as mesmas, num tom um tico mais alto:
+  - `piece-move-1..3`, `piece-capture-2` ([chess pieces.wav](https://freesound.org/s/366065/), simone_ds)
+  - `piece-move-4..6`, `piece-lift` ([Chess Pieces](https://freesound.org/s/765866/), MattyCauldron)
+  - `piece-capture-1` ([Piece Capture](https://freesound.org/s/546120/), el_boss)
+  - `board-setup` ([Board Start](https://freesound.org/s/546121/), el_boss)
+  - `piece-tray` ([Board Game Pieces](https://freesound.org/s/555190/), taure)
+- **Bebidas** — gravações do Freesound (https://freesound.org), todas CC0, cortadas e niveladas:
+  - `drink-clink-1..4` ([Drinking Glasses contact (Clink)](https://freesound.org/s/325195/), EpicWizard)
+  - `pour-1` ([Pouring a Beer from the Tap](https://freesound.org/s/428334/), zembacraftworks)
+  - `ice-glass` ([Ice Cubes Drop Glass 03.wav](https://freesound.org/s/380274/), Glitchedtones)
+  - `bottles-1..3` ([Bottles Clinking.aif](https://freesound.org/s/118199/), MegaPenguin13)
+  - os cinco acima via [nnicokim/TPs-VR-Bar](https://github.com/nnicokim/TPs-VR-Bar/tree/0b85ed395f29e66d1caf776f1dd0eb08d56f3de0/VR-Bar-Game/Assets/Sounds/Foley) (`CREDITOS_AUDIO.md` lá)
+  - `pour-2` ([Fizzy Drink Pouring Into Glass](https://freesound.org/s/700351/), Rudmer_Rotteveel), só o despejo, via
+    [bgm5768/water-together](https://github.com/bgm5768/water-together/tree/1dd286bcf3d4e30da28651c171ad3c6d40682eb2/frontend/public/audio)
+  - `shaker` ([Cocktail Shaker.wav](https://freesound.org/s/319995/), KenRT), virou um loop sem emenda, via
+    [teehihi/tram-giai-khat](https://github.com/teehihi/tram-giai-khat/tree/cb2e9e9c6d51210df01a2e2291becd223e4b2ecd/assets/sfx)
+  - `drink-gulp` ([Drink and gulp](https://freesound.org/s/411219/), AndersHolm), via
+    [xechoz/animal-mall](https://github.com/xechoz/animal-mall/tree/1281414466d0f07d7227e0ee3718d40432abb0a5/src/assets/audio)
+- **plinkfx** (https://github.com/maximilianfeix/plinkfx), sons CC0: `ignite` (ignite-1)
 
 Os sons CC0 vieram pela coletânea https://github.com/Robj1925/free-sfx-library, que guarda a licença de cada fonte.
 Os sons de carta (`../card-*.wav`) são do Kenney (CC0), via trutec.

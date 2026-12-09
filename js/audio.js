@@ -14,13 +14,17 @@ const FILES = {
   click: 'assets/sons/clique-suave.wav', ok: 'assets/sons/confirmar.wav', err: 'assets/sons/erro.wav'
 };
 // grupos com variações: nome-1.mp3 ... nome-N.mp3
-const GROUPS = { 'step-wood': 5, 'step-tile': 5, burp: 3, cough: 3, gulp: 2, 'glass-place': 3, creak: 3, wood: 4, domino: 3 };
+const GROUPS = { 'step-wood': 5, 'step-tile': 5, burp: 3, cough: 3, 'glass-place': 3, creak: 3, wood: 4, domino: 3, pour: 2, bottles: 3 };
 for (const [g, n] of Object.entries(GROUPS)) for (let i = 1; i <= n; i++) FILES[`${g}-${i}`] = `assets/sons/${g}-${i}.mp3`;
-// sinuca e ping pong: WAV curtinhos (MP3 põe um respiro no começo e o estalo das bolas atrasaria)
-const POOL = { 'pool-ball': 5, 'pool-cue': 3, 'pool-rail': 3, 'pool-pocket': 2, 'pingpong-paddle': 3, 'pingpong-table': 5 };
-for (const [g, n] of Object.entries(POOL)) { GROUPS[g] = n; for (let i = 1; i <= n; i++) FILES[`${g}-${i}`] = `assets/sons/${g}-${i}.wav`; }
-for (const k of ['pool-break', 'pool-roll']) FILES[k] = `assets/sons/${k}.wav`;
-for (const k of ['pour', 'shake', 'sink', 'faucet-on', 'cork', 'cup-place', 'coin', 'ignite', 'lighter-click', 'amb-bar', 'amb-fridge']) FILES[k] = `assets/sons/${k}.mp3`;
+// batidas curtas (sinuca, ping pong, peças, copos) e loops: WAV — o MP3 põe um respiro no começo,
+// que atrasaria o estalo e quebraria a emenda do loop
+const WAV_GROUPS = {
+  'pool-ball': 5, 'pool-cue': 3, 'pool-rail': 3, 'pool-pocket': 2, 'pingpong-paddle': 3, 'pingpong-table': 5,
+  'piece-move': 6, 'piece-capture': 2, 'drink-clink': 4
+};
+for (const [g, n] of Object.entries(WAV_GROUPS)) { GROUPS[g] = n; for (let i = 1; i <= n; i++) FILES[`${g}-${i}`] = `assets/sons/${g}-${i}.wav`; }
+for (const k of ['pool-break', 'pool-roll', 'piece-lift', 'piece-tray', 'shaker']) FILES[k] = `assets/sons/${k}.wav`;
+for (const k of ['sink', 'faucet-on', 'cork', 'cup-place', 'coin', 'ignite', 'lighter-click', 'amb-bar', 'amb-fridge', 'board-setup', 'ice-glass', 'drink-gulp']) FILES[k] = `assets/sons/${k}.mp3`;
 
 export function initAudio() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -67,14 +71,15 @@ function pick(group) {
 export function sfx(group, vol = 1, pitch = 0.06, opts, rate = 1) {
   return play(pick(group), vol, rate * (1 + (Math.random() * 2 - 1) * pitch), opts);
 }
-// som contínuo (loop) com volume e filtro ajustáveis: burburinho, geladeira, coqueteleira
-export function loop(name, vol = 1) {
+// som contínuo (loop) com volume e filtro ajustáveis: burburinho, geladeira, coqueteleira.
+// trim: quanto pular nas pontas (o MP3 tem um respiro lá); 0 pra WAV que já emenda certinho
+export function loop(name, vol = 1, trim = 0.06) {
   if (!ctx || !buffers.get(name)) return null;
   const src = ctx.createBufferSource();
   src.buffer = buffers.get(name);
   src.loop = true;
   // pula o "respiro" que o MP3 põe no começo/fim pra emenda não estalar
-  src.loopStart = Math.min(0.06, src.buffer.duration * 0.1); src.loopEnd = src.buffer.duration - 0.06;
+  src.loopStart = Math.min(trim, src.buffer.duration * 0.1); src.loopEnd = src.buffer.duration - trim;
   const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000;
   const g = ctx.createGain(); g.gain.value = 0;
   src.connect(lp).connect(g).connect(master);
@@ -112,6 +117,15 @@ export function coin() { play('coin', 0.5); }
 export function cork() { play('cork', 0.55, 0.95 + Math.random() * 0.1); }
 export function creak(vol = 0.4) { sfx('creak', vol, 0.1); }
 export function woodPiece() { sfx('wood', 0.6, 0.08); }
+// xadrez e damas: peças de madeira de verdade num tabuleiro (Freesound, CC0). rate > 1 = peça mais leve (damas)
+export function pieceMove(rate = 1, when = 0) { return sfx('piece-move', 0.75, 0.05, { when }, rate) || woodPiece(); }
+export function pieceCapture(rate = 1) { return sfx('piece-capture', 0.75, 0.04, undefined, rate) || woodPiece(); }
+export function pieceLift() { return play('piece-lift', 0.45, 0.95 + Math.random() * 0.1) || play('click', 0.4); }
+export function pieceTray(when = 0) { return play('piece-tray', 0.45, 0.95 + Math.random() * 0.1, { when }); }
+export function boardSetup() { return play('board-setup', 0.5); }
+// bebidas
+export function bottles() { return sfx('bottles', 0.4, 0.05); }
+export function ice() { return play('ice-glass', 0.45, 0.95 + Math.random() * 0.1); }
 export function dominoClack() { sfx('domino', 0.55, 0.1); }
 export function lighter() { play('lighter-click', 0.5); play('ignite', 0.45, 1.15, { when: 0.12 }); }
 export function sink() { play('faucet-on', 0.45); play('sink', 0.5, 1, { when: 0.25, dur: 2.2 }); }
@@ -272,7 +286,7 @@ let roll = null, rollQuiet = true;
 export function poolRoll(speed) {
   if (!ctx) return;
   if (speed <= 0.01) { if (rollQuiet) return; rollQuiet = true; } else rollQuiet = false;
-  if (!roll) { if (rollQuiet) return; roll = loop('pool-roll', 0); if (!roll) return; }
+  if (!roll) { if (rollQuiet) return; roll = loop('pool-roll', 0, 0); if (!roll) return; }
   const v = Math.min(1, speed / 3);
   roll.set(0.3 * Math.pow(v, 0.8), 500 + 5000 * v, 0.06, 0.8 + 0.4 * v);
 }
@@ -281,7 +295,7 @@ export function poolRoll(speed) {
 // gole: dois "glup" graves
 export function gulp() {
   if (!ctx) return;
-  if (sfx('gulp', 0.75, 0.06)) return;
+  if (play('drink-gulp', 0.7, 0.95 + Math.random() * 0.1)) return;
   const now = ctx.currentTime;
   for (let i = 0; i < 2; i++) {
     const t = now + i * 0.22;
@@ -294,7 +308,7 @@ export function gulp() {
 // despejando: chiado borbulhante
 export function pour(sec = 0.6) {
   if (!ctx) return;
-  if (play('pour', 0.55, 0.95 + Math.random() * 0.1, { dur: Math.min(2.3, sec + 0.15) })) return;
+  if (play(pick('pour'), 0.6, 0.95 + Math.random() * 0.1, { dur: Math.min(2.1, sec + 0.2) })) return;
   const now = ctx.currentTime;
   const n = ctx.createBufferSource(); n.buffer = noise(); n.loop = true;
   const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(700, now); f.frequency.linearRampToValueAtTime(1300, now + sec); f.Q.value = 3;
@@ -319,7 +333,7 @@ export function rattle() {
 // tlim de vidro (pousar/pegar)
 export function clink(vol = 0.25) {
   if (!ctx) return;
-  if (sfx('glass-place', Math.min(0.8, vol * 2.2))) return;
+  if (sfx('drink-clink', Math.min(0.75, vol * 2.4), 0.05) || sfx('glass-place', Math.min(0.8, vol * 2.2))) return;
   const now = ctx.currentTime;
   for (const fr of [2900, 4400]) {
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = fr * (0.95 + Math.random() * 0.1);

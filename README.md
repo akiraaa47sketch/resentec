@@ -137,11 +137,13 @@ Fica tudo salvo no navegador.
 ### Sons
 Passos que mudam de som na madeira e no piso de cerâmica (cozinha e xadrez do chão), burburinho do
 bar ao fundo (abafado quando você está na cozinha), zumbido da geladeira, rangido da porta vaivém,
-coqueteleira chacoalhando, goles, arrotos depois do copão, tosse quando o drink é miserável demais ou
-o cigarro pega forte, isqueiro, torneira, rolha, moeda no balcão, peças de madeira no xadrez/damas e
-pedras de dominó. Na sinuca: o couro do taco (e o estouro da saída), o estalo das bolas, a borracha
-da tabela, a bola caindo na caçapa e o rolar no feltro; no ping pong: a raquete, o quique na mesa,
-a rede e a bolinha morta no chão — tudo acompanhando a força de cada batida.
+arrotos depois do copão, tosse quando o drink é miserável demais ou o cigarro pega forte, isqueiro,
+torneira, rolha, moeda no balcão e pedras de dominó. Na sinuca: o couro do taco (e o estouro da saída),
+o estalo das bolas, a borracha da tabela, a bola caindo na caçapa e o rolar no feltro; no ping pong: a raquete, o quique na mesa,
+a rede e a bolinha morta no chão — tudo acompanhando a força de cada batida. No xadrez e nas damas,
+peças de madeira de verdade: pegar a peça, pousar, comer (a peça comida vai pro canto) e o tabuleiro
+sendo arrumado. Nas bebidas: copos tilintando, chope e refri caindo no copo, gelo da coqueteleira
+chacoalhando e caindo no copão, garrafas batendo na prateleira e o gole de verdade.
 Tudo gravação real, com licença livre — veja `assets/sons/CREDITOS.md`
 (Oculus Audio Pack, CC BY 4.0; Kenney, Freesound e outros, CC0). Se algum arquivo não carregar, o jogo cai
 pro som sintetizado.

@@ -258,6 +258,7 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
     }, tgt);
   }
   function serveInto(held, tgt) {
+    SND.ice(); // o gelo da coqueteleira caindo no copão junto com o drink
     play('pour', 1.0, () => {
       const ti = tgt.item;
       const c = { ...(ti.contents || {}) };
@@ -479,7 +480,7 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
       b.innerHTML = `<span class="pk-ic" style="background:${it.color}">${it.emoji}</span><span class="pk-nm">${it.name}</span><small>${strength} · miséria ${'🤤'.repeat(Math.max(1, Math.round(it.mis)))}</small>`;
       b.onclick = () => {
         const item = kind === 'shelf' ? newBottle(it.id) : newMixer(it.id);
-        if (add(item)) { if (kind === 'shelf') SND.cork(); else SND.play('ok', 0.4); toast(`Pegou ${it.name}.`, 1500); renderPickerFoot(); }
+        if (add(item)) { if (kind === 'shelf') { SND.bottles(); setTimeout(() => SND.cork(), 350); } else SND.play('ok', 0.4); toast(`Pegou ${it.name}.`, 1500); renderPickerFoot(); }
         else SND.play('err', 0.4);
       };
       grid.appendChild(b);
@@ -512,7 +513,7 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
       const before = it.shaken;
       it.shaken = Math.min(1, it.shaken + dt / 2.2);
       // chacoalhar: o sample em loop; sem ele, os cliques sintetizados
-      if (!shakeSnd) shakeSnd = SND.loop('shake', 0.6);
+      if (!shakeSnd) shakeSnd = SND.loop('shaker', 0.55, 0);
       if (!shakeSnd) { rattleT -= dt; if (rattleT <= 0) { rattleT = 0.16; SND.rattle(); } }
       if (before < 1 && it.shaken >= 1) { toast('Batido! Agora olha pro copão e aperta E pra servir.', 2600); SND.clink(0.2); }
       if (Math.random() < dt * 4) renderHud();

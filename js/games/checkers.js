@@ -80,9 +80,10 @@ export function createCheckers({ scene, camera, dom, rig, pos, topY, opponent, o
       const to = m.path[k];
       const jump = m.captured.length > 0;
       await tw.to(mesh, board.pos(to), null, jump ? 0.3 : 0.25, 0, jump ? 0.04 : 0.01);
-      SND.woodPiece();
-      // a peça comida nessa perna sai da mesa
+      // a peça comida nessa perna sai da mesa (damas são mais leves que as peças do xadrez: tom um tico mais alto)
       const c = m.captured[k];
+      if (c !== undefined) { SND.pieceCapture(1.08); SND.pieceTray(0.3); }
+      else SND.pieceMove(1.08);
       if (c !== undefined && meshes[c]) {
         const cm = meshes[c];
         const side = DE.sideOf(s.b[c]) === 'b' ? 1 : -1;
@@ -120,7 +121,7 @@ export function createCheckers({ scene, camera, dom, rig, pos, topY, opponent, o
     const legal = DE.legalMoves(s);
     if (s.b[i] && DE.sideOf(s.b[i]) === 'w') {
       if (!legal.some(m => m.from === i)) { toast(legal.some(m => m.captured.length) ? 'Captura obrigatória: tem peça que precisa comer!' : 'Essa peça não tem jogada.'); return; }
-      sel = i; marks(); SND.play('click', 0.4); return;
+      sel = i; marks(); SND.pieceLift(); return;
     }
     if (sel >= 0) {
       const m = legal.find(mm => mm.from === sel && mm.path[mm.path.length - 1] === i);
@@ -131,6 +132,7 @@ export function createCheckers({ scene, camera, dom, rig, pos, topY, opponent, o
   function newGame() {
     s = DE.initialState(); over = false; busy = false; sel = -1; lastMove = null;
     tw.clear(); sync(); marks(); status();
+    SND.boardSetup();
   }
   function enter() {
     active = true;
