@@ -11,6 +11,7 @@ import { LIQUORS, MIXERS, SHAKER_MAX, COPAO_MAX, ingredient, newBottle, newMixer
   makeMesh, refreshMesh, emojiOf, fillOf, countOf, describe, totalDoses, listContents, brew, miseryText } from './items.js';
 
 const SLOTS = 8;
+const SHAKERS = 6;           // coqueteleiras no bar (nem mais, nem menos)
 const KEY = 'resentec.inv';
 const REACH = 2.4;
 const HAND = new THREE.Vector3(0.18, -0.16, -0.42);
@@ -78,13 +79,38 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
       (data.slots || []).slice(0, SLOTS).forEach((it, i) => { slots[i] = it && it.type ? it : null; });
       sel = Math.max(0, Math.min(SLOTS - 1, data.sel | 0));
       for (const w of data.world || []) if (w.item && w.item.type) placeWorld(w.item, new THREE.Vector3(w.x, w.y, w.z), w.ry || 0, true);
+      fixShakers();
       return;
     }
-    // primeira vez: a bancada da cozinha já vem com uma coqueteleira, um copão e um corote
+    // primeira vez: a bancada da cozinha já vem com as coqueteleiras, um copão e um corote
     const I = bar.kitchen.island;
-    placeWorld(newShaker(), new THREE.Vector3(I.x - 0.45, I.top, I.z + 0.15), 0, true);
     placeWorld(newCopao(), new THREE.Vector3(I.x + 0.4, I.top, I.z + 0.18), 0, true);
     placeWorld(newBottle('corote'), new THREE.Vector3(I.x - 0.1, I.top, I.z + 0.22), 0.4, true);
+    fixShakers();
+  }
+  // As coqueteleiras são 6 e já ficam na ponta esquerda da bancada (duas fileiras de três).
+  // Sobrou de save antigo (quando dava pra pegar quantas quisesse)? Some o excesso, primeiro as
+  // largadas pelo bar. Faltou? Aparece uma limpinha no lugar vago da bancada.
+  function shakerSpot(k) {
+    const I = bar.kitchen.island;
+    return new THREE.Vector3(I.x - 1.0 + (k % 3) * 0.15, I.top, I.z - 0.04 + Math.floor(k / 3) * 0.18);
+  }
+  function freeShakerSpot() {
+    for (let k = 0; k < SHAKERS; k++) {
+      const p = shakerSpot(k);
+      if (!world.some(w => Math.hypot(w.mesh.position.x - p.x, w.mesh.position.z - p.z) < 0.08 && Math.abs(w.mesh.position.y - p.y) < 0.1)) return p;
+    }
+    return shakerSpot(0).add(new THREE.Vector3(0.05, 0, 0.05));
+  }
+  function fixShakers() {
+    let n = slots.filter(s => s && s.type === 'shaker').length + world.filter(w => w.item.type === 'shaker').length;
+    for (let i = world.length - 1; i >= 0 && n > SHAKERS; i--) {
+      if (world[i].item.type !== 'shaker') continue;
+      scene.remove(world[i].mesh); world.splice(i, 1); n--;
+    }
+    for (let i = SLOTS - 1; i >= 0 && n > SHAKERS; i--) if (slots[i] && slots[i].type === 'shaker') { slots[i] = null; n--; }
+    for (; n < SHAKERS; n++) placeWorld(newShaker(), freeShakerSpot(), 0, true);
+    save();
   }
 
   // ---------------------------------------------------------------- inventário
@@ -418,7 +444,6 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
     const held = slots[sel];
     switch (it.id) {
       case 'glasses': return held && held.type === 'shaker' && totalDoses(held.contents) ? 'E — servir a coqueteleira num copão novo' : 'E — pegar um copão';
-      case 'shakers': return 'E — pegar uma coqueteleira';
       case 'sink':
         if (held && ((held.type === 'glass' && held.goles) || (held.type === 'shaker' && totalDoses(held.contents)) || (held.type === 'bottle' && held.doses))) return `E — jogar fora o que tem ${held.type === 'bottle' ? 'na garrafa' : held.type === 'shaker' ? 'na coqueteleira' : 'no copo'} (pia)`;
         return 'E — beber água da torneira';
@@ -428,7 +453,6 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
   }
   function station(id) {
     const held = slots[sel];
-    if (id === 'shakers') { if (add(newShaker())) { SND.clink(0.2); toast('Pegou uma coqueteleira.', 1600); } return true; }
     if (id === 'glasses') {
       if (held && held.type === 'shaker' && totalDoses(held.contents)) {
         if (!slots.some(s => !s)) { toast('Mão cheia! Larga alguma coisa (Q) pra pegar o copão.'); return true; }
@@ -455,6 +479,12 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
     if (id === 'trash') {
       if (!held) { toast('Segura o item que quer jogar fora e aperta E.', 1800); return true; }
       removeSel();
+      if (held.type === 'shaker') {
+        // são só 6: a coqueteleira não vai embora, volta lavada pro lugar dela na bancada
+        placeWorld(newShaker(), freeShakerSpot());
+        toast('Coqueteleira não vai pro lixo: o Seu Zé lavou e devolveu pra bancada.', 2400);
+        return true;
+      }
       toast(`Jogou ${held.name} no lixo.`, 1600);
       return true;
     }

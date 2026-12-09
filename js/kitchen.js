@@ -325,18 +325,14 @@ export function buildKitchen(scene, ctx) {
     g.add(mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.14, 18, 1, true), std({ color: '#c8d8e8', transparent: true, opacity: 0.5, roughness: 0.1, side: THREE.DoubleSide }), { x: 0.5, y: IS.top + 0.07, z: -0.22, cast: false }));
     const ice = std({ color: '#e8f4ff', transparent: true, opacity: 0.85, roughness: 0.05 });
     for (let i = 0; i < 8; i++) g.add(mesh(rb(0.03, 0.03, 0.03, 0.006), ice, { x: 0.5 + ((i * 13) % 5 - 2) * 0.025, y: IS.top + 0.1 + (i % 2) * 0.02, z: -0.22 + ((i * 7) % 5 - 2) * 0.02, ry: i, cast: false }));
-    // estações: duas coqueteleiras de reserva (esquerda) e uma pilha de copão (direita)
-    for (const [dx, dz] of [[-0.9, 0.05], [-0.8, 0.2]]) {
-      g.add(mesh(lathe(smoothProfile([[0.0001, 0], [0.036, 0], [0.046, 0.14], [0.047, 0.15], [0.03, 0.21], [0.018, 0.25], [0.0001, 0.26]], 10), 18), KM.steel, { x: dx, y: IS.top, z: dz }));
-    }
+    // pilha de copão (direita); as 6 coqueteleiras são itens de verdade (inventory.js) na ponta esquerda
     const cupM = std({ color: '#e8f0ff', transparent: true, opacity: 0.4, roughness: 0.25, side: THREE.DoubleSide, depthWrite: false });
     for (let i = 0; i < 6; i++) g.add(mesh(new THREE.CylinderGeometry(0.05, 0.036, 0.19, 18, 1, true), cupM, { x: 0.86, y: IS.top + 0.095 + i * 0.025, z: 0.12, cast: false }));
     g.position.set(IS.x, 0, IS.z);
     scene.add(g);
     addBox(IS.x, IS.z, IS.w + 0.04, IS.d + 0.04);
     addSurf(IS.x - IS.w / 2, IS.x + IS.w / 2, IS.z - IS.d / 2, IS.z + IS.d / 2, IS.top);
-    // estações (infinitas)
-    interactables.push({ id: 'shakers', pos: new THREE.Vector3(IS.x - 0.85, 1.0, IS.z + 0.1), radius: 1.15, label: 'E — pegar uma coqueteleira' });
+    // estação do copão (infinita)
     interactables.push({ id: 'glasses', pos: new THREE.Vector3(IS.x + 0.85, 1.0, IS.z + 0.1), radius: 1.15, label: 'E — pegar um copão' });
   }
 

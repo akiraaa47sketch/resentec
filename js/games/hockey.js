@@ -61,15 +61,17 @@ export function createHockey({ scene, camera, dom, rig, pos, opponent, onExit, t
   const top = new THREE.Mesh(new THREE.PlaneGeometry(L, W), new THREE.MeshStandardMaterial({ map: surfTex, roughness: 0.25, metalness: 0.05 }));
   top.rotation.x = -Math.PI / 2; top.position.y = TOP; top.receiveShadow = true;
   root.add(top);
+  // o corpo fica 1 cm abaixo do tampo: se as duas faces ficam no mesmo plano, elas brigam
+  // (z-fighting) e o tampo aparece cheio de triângulos pretos
   const body = new THREE.Mesh(new THREE.BoxGeometry(L + 0.12, 0.18, W + 0.12), new THREE.MeshStandardMaterial({ color: '#1b2a4a', roughness: 0.6 }));
-  body.position.y = TOP - 0.09; body.castShadow = true; body.receiveShadow = true;
+  body.position.y = TOP - 0.1; body.castShadow = true; body.receiveShadow = true;
   root.add(body);
   const stripe = new THREE.Mesh(new THREE.BoxGeometry(L + 0.125, 0.03, W + 0.125), new THREE.MeshStandardMaterial({ color: '#d32f2f', roughness: 0.5 }));
-  stripe.position.y = TOP - 0.1; root.add(stripe);
+  stripe.position.y = TOP - 0.11; root.add(stripe);
   // tabelas (com a boca do gol aberta nas pontas)
   const railMat = new THREE.MeshStandardMaterial({ color: '#e8e8ec', roughness: 0.35, metalness: 0.2 });
   const RH = 0.035, RT = 0.06;
-  const rail = (w, d, x, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, RH, d), railMat); m.position.set(x, TOP + RH / 2, z); m.castShadow = true; root.add(m); };
+  const rail = (w, d, x, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, RH + 0.01, d), railMat); m.position.set(x, TOP + (RH - 0.01) / 2, z); m.castShadow = true; root.add(m); };
   for (const sz of [-1, 1]) rail(L + 2 * RT, RT, 0, sz * (HW + RT / 2));
   const endLen = HW - GOAL;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) rail(RT, endLen, sx * (HL + RT / 2), sz * (GOAL + endLen / 2));
