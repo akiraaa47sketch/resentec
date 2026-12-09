@@ -18,14 +18,11 @@ balcão com cardápio, cozinha pra inventar drink, cantinho da TV com sofá, juk
 - **Xadrez** com o **Seu Abílio**: regras completas (roque, en passant, promoção), IA alfa-beta.
 - **Damas** com a **Dona Cida**: regra brasileira, com captura obrigatória pela maioria e dama que voa.
 - **Dominó** com o **Tonhão**: duplo-seis 1 x 1 com compra, partida até 50 pontos.
-- **Ping pong** com o **Juninho**: a raquete fica exatamente embaixo do cursor, num plano em pé de
-  frente pra você (lado e altura); a distância até a rede se ajusta sozinha pra onde a bola vai
-  passar, e a câmera fica parada. Você rebate quando a bola passa pela raquete: parado devolve no
-  meio da mesa, puxar o mouse pra cima na batida é tacada forte com topspin (bola alta vira smash),
-  pra baixo é cortada com backspin e arrastar de lado mira e dá efeito curvo. Bola com arrasto do ar
-  e efeito Magnus, saque que quica dos dois lados, let na rede, troca de saque a cada 2 pontos, 11
-  com 2 de vantagem. Teclas 1/2/3 trocam a dificuldade (fácil e médio mostram onde a bola vai
-  quicar e um anel onde ela vai passar pela raquete). Prêmio de R$ 10/25/50.
+- **Air hockey** com o **Juninho**: o rebatedor segue o mouse no seu lado da mesa (não passa do
+  meio) e a câmera fica parada atrás de você. O disco desliza quase sem atrito, quica nas tabelas e
+  só entra pela boca do gol; quanto mais rápido você mexe na hora da batida, mais forte ele sai.
+  Depois de um gol o disco volta parado do lado de quem levou. Primeiro a fazer 7 gols ganha.
+  Teclas 1/2/3 trocam a dificuldade (o Juninho fica mais rápido e mais certeiro). Prêmio de R$ 10/25/50.
 
 O truco não tem mais as vozes gritando "truco/seis/nove/doze"; os pedidos aparecem nos balões.
 
@@ -139,8 +136,8 @@ Passos que mudam de som na madeira e no piso de cerâmica (cozinha e xadrez do c
 bar ao fundo (abafado quando você está na cozinha), zumbido da geladeira, rangido da porta vaivém,
 arrotos depois do copão, tosse quando o drink é miserável demais ou o cigarro pega forte, isqueiro,
 torneira, rolha, moeda no balcão e pedras de dominó. Na sinuca: o couro do taco (e o estouro da saída),
-o estalo das bolas, a borracha da tabela, a bola caindo na caçapa e o rolar no feltro; no ping pong: a raquete, o quique na mesa,
-a rede e a bolinha morta no chão — tudo acompanhando a força de cada batida. No xadrez e nas damas,
+o estalo das bolas, a borracha da tabela, a bola caindo na caçapa e o rolar no feltro; no air hockey: o rebatedor no disco, a
+tabela e o disco caindo no gol — tudo acompanhando a força de cada batida. No xadrez e nas damas,
 peças de madeira de verdade: pegar a peça, pousar, comer (a peça comida vai pro canto) e o tabuleiro
 sendo arrumado. Nas bebidas: copos tilintando, chope e refri caindo no copo, gelo da coqueteleira
 chacoalhando e caindo no copão, garrafas batendo na prateleira e o gole de verdade.
@@ -187,7 +184,7 @@ npx serve .          # ou: python3 -m http.server
 Depois é só abrir `http://localhost:3000` (ou a porta que aparecer).
 A transmissão de tela precisa de `localhost` ou `https`.
 
-Atalhos pra testar direto: `?go=pool`, `truco`, `chess`, `checkers`, `domino`, `pingpong`,
+Atalhos pra testar direto: `?go=pool`, `truco`, `chess`, `checkers`, `domino`, `hockey`,
 `menu`, `tv`, `jukebox`, `sofa` ou `custom`. Dá pra somar `&drunk=8` pra chegar chapado, `&cigs=20` pra ganhar um maço e `&third=1`
 pra começar em 3ª pessoa. `&noline` desliga o contorno.
 
@@ -223,7 +220,7 @@ js/games/common.js      tabuleiro, HUD e animações compartilhadas
 js/games/chess*.js      xadrez (motor + mesa 3D)
 js/games/checkers*.js   damas
 js/games/domino*.js     dominó
-js/games/pingpong.js    ping pong
+js/games/hockey.js      air hockey
 vendor/                 three.js r170 + BufferGeometryUtils, Reflector e GLTFLoader (MIT)
 assets/                 sons de carta (do trutec; cartas: Kenney, CC0)
 assets/sons/            efeitos sonoros (créditos em assets/sons/CREDITOS.md)

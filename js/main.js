@@ -1,13 +1,13 @@
 // RESENTEC — o bar. Caminhada em primeira pessoa, mesas pra sentar, balcão com
-// cardápio, TV, jukebox e os minigames (sinuca, truco, xadrez, damas, dominó, ping pong).
+// cardápio, TV, jukebox e os minigames (sinuca, truco, xadrez, damas, dominó, air hockey).
 import * as THREE from 'three';
-import { buildBar, ROOM, KITCHEN, DOOR, inside, POOL_POS, TRUCO_POS, PING_POS, CHESS_POS, CHECKERS_POS, DOMINO_POS, GAME_TABLE_Y } from './bar.js';
+import { buildBar, ROOM, KITCHEN, DOOR, inside, POOL_POS, TRUCO_POS, HOCKEY_POS, CHESS_POS, CHECKERS_POS, DOMINO_POS, GAME_TABLE_Y } from './bar.js';
 import { createPool } from './pool.js';
 import { createTruco } from './truco/game.js';
 import { createChess } from './games/chess.js';
 import { createCheckers } from './games/checkers.js';
 import { createDomino } from './games/domino.js';
-import { createPingPong } from './games/pingpong.js';
+import { createHockey } from './games/hockey.js';
 import { createBarMenu, CATALOG } from './barmenu.js';
 import { createFx } from './fx.js';
 import { createTV } from './tv.js';
@@ -297,12 +297,12 @@ games.truco = createTruco({ ...common, bar });
 games.chess = createChess({ ...common, pos: CHESS_POS, topY: GAME_TABLE_Y, opponent: { name: 'Seu Abílio', person: bar.gameNpcs.chess } });
 games.checkers = createCheckers({ ...common, pos: CHECKERS_POS, topY: GAME_TABLE_Y, opponent: { name: 'Dona Cida', person: bar.gameNpcs.checkers } });
 games.domino = createDomino({ ...common, pos: DOMINO_POS, topY: GAME_TABLE_Y, opponent: { name: 'Tonhão', person: bar.gameNpcs.domino } });
-games.pingpong = createPingPong({ ...common, pos: PING_POS, opponent: { name: 'Juninho', person: bar.gameNpcs.pingpong } });
+games.hockey = createHockey({ ...common, pos: HOCKEY_POS, opponent: { name: 'Juninho', person: bar.gameNpcs.hockey } });
 // onde o jogador fica em pé quando larga cada jogo
 const STAND = {
   pool: [POOL_POS.x, POOL_POS.z + 1.6, 0], truco: [TRUCO_POS.x - 2.3, TRUCO_POS.z + 1.8, 0.75],
   chess: [CHESS_POS.x, CHESS_POS.z + 1.25, 0], checkers: [CHECKERS_POS.x, CHECKERS_POS.z + 1.25, 0],
-  domino: [DOMINO_POS.x, DOMINO_POS.z + 1.45, 0], pingpong: [PING_POS.x + 2.1, PING_POS.z, Math.PI / 2]
+  domino: [DOMINO_POS.x, DOMINO_POS.z + 1.45, 0], hockey: [HOCKEY_POS.x + 1.7, HOCKEY_POS.z, Math.PI / 2]
 };
 
 // ---------------------------------------------------------------- balcão, efeitos, TV, jukebox
@@ -486,7 +486,7 @@ function enterBar() {
 }
 $('btn-enter').addEventListener('click', () => {
   enterBar();
-  toast((playerLook.name ? `Fala, ${playerLook.name}! ` : '') + 'Bem-vindo ao Resentec! Balcão no fundo (a cozinha é pela porta vaivém), sinuca e TV à esquerda, truco e jukebox à direita, jogos de mesa e ping pong aqui na entrada.', 5000);
+  toast((playerLook.name ? `Fala, ${playerLook.name}! ` : '') + 'Bem-vindo ao Resentec! Balcão no fundo (a cozinha é pela porta vaivém), sinuca e TV à esquerda, truco e jukebox à direita, jogos de mesa e air hockey aqui na entrada.', 5000);
 });
 
 window.addEventListener('resize', () => {
@@ -602,7 +602,7 @@ frame();
 { const lm = document.getElementById('loading-msg'); if (lm) lm.textContent = ''; }
 
 // ---------------------------------------------------------------- atalhos pra teste
-// ?go=pool|truco|chess|checkers|domino|pingpong|menu|tv|jukebox|sofa|walk  &drunk=N  &x=..&z=..&yaw=..
+// ?go=pool|truco|chess|checkers|domino|hockey|menu|tv|jukebox|sofa|walk  &drunk=N  &x=..&z=..&yaw=..
 const qs = new URLSearchParams(location.search);
 const go = qs.get('go');
 if (go) {

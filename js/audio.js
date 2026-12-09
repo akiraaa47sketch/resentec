@@ -1,6 +1,6 @@
 // Áudio: samples gravados (cartas do trutec; passos, vidro, madeira, líquido, arroto,
 // tosse, isqueiro, burburinho do bar... dos pacotes CC0 do Kenney e outros, e do
-// Oculus Audio Pack, CC BY 4.0; sinuca e ping pong do Freesound, CC0 — créditos em assets/sons/CREDITOS.md)
+// Oculus Audio Pack, CC BY 4.0; sinuca (e air hockey) do Freesound, CC0 — créditos em assets/sons/CREDITOS.md)
 // + uma musiquinha da jukebox feita no WebAudio.
 // Se um sample não carregar, o som sintetizado antigo entra no lugar.
 
@@ -16,10 +16,10 @@ const FILES = {
 // grupos com variações: nome-1.mp3 ... nome-N.mp3
 const GROUPS = { 'step-wood': 5, 'step-tile': 5, burp: 3, cough: 3, 'glass-place': 3, creak: 3, wood: 4, domino: 3, pour: 2, bottles: 3 };
 for (const [g, n] of Object.entries(GROUPS)) for (let i = 1; i <= n; i++) FILES[`${g}-${i}`] = `assets/sons/${g}-${i}.mp3`;
-// batidas curtas (sinuca, ping pong, peças, copos) e loops: WAV — o MP3 põe um respiro no começo,
+// batidas curtas (sinuca, air hockey, peças, copos) e loops: WAV — o MP3 põe um respiro no começo,
 // que atrasaria o estalo e quebraria a emenda do loop
 const WAV_GROUPS = {
-  'pool-ball': 5, 'pool-cue': 3, 'pool-rail': 3, 'pool-pocket': 2, 'pingpong-paddle': 3, 'pingpong-table': 5,
+  'pool-ball': 5, 'pool-cue': 3, 'pool-rail': 3, 'pool-pocket': 2,
   'piece-move': 6, 'piece-capture': 2, 'drink-clink': 4
 };
 for (const [g, n] of Object.entries(WAV_GROUPS)) { GROUPS[g] = n; for (let i = 1; i <= n; i++) FILES[`${g}-${i}`] = `assets/sons/${g}-${i}.wav`; }
@@ -185,56 +185,28 @@ function synthClack(v, now) {
   n.connect(f).connect(g2).connect(master); n.start(now, Math.random() * 0.5, 0.03);
 }
 
-// Ping pong: gravações reais (Freesound, CC0 — ver assets/sons/CREDITOS.md). O "toc" da raquete
-// (borracha + madeira) e o "poc" da bolinha na mesa; volume e brilho seguem a força.
-// Se o arquivo não carregou, entra o som sintetizado antigo.
-let lastPing = -1;
-function pingTone(freq, decay, vol, noiseVol, noiseHz) {
-  if (!ctx) return;
-  const now = ctx.currentTime;
-  const o = ctx.createOscillator(); o.type = 'triangle';
-  o.frequency.setValueAtTime(freq * (0.96 + Math.random() * 0.08), now);
-  o.frequency.exponentialRampToValueAtTime(freq * 0.7, now + decay);
-  const g = ctx.createGain(); g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + decay);
-  o.connect(g).connect(master); o.start(now); o.stop(now + decay + 0.01);
-  const n = ctx.createBufferSource(); n.buffer = noise();
-  const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = noiseHz; f.Q.value = 1.2;
-  const g2 = ctx.createGain(); g2.gain.setValueAtTime(noiseVol, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
-  n.connect(f).connect(g2).connect(master); n.start(now, Math.random() * 0.5, 0.03);
-}
-// dois sons colados (ex.: rede + mesa no mesmo passo) viram um só
-function pingGate() {
+// Air hockey: reaproveita as gravações da sinuca (Freesound, CC0) num tom mais grave e seco:
+// o "toc" do rebatedor no disco, o disco batendo na tabela e o "clonc" caindo no gol.
+let lastHockey = -1;
+function hockeyGate() {
   if (!ctx) return false;
-  if (ctx.currentTime - lastPing < 0.02) return false;
-  lastPing = ctx.currentTime;
+  if (ctx.currentTime - lastHockey < 0.02) return false;
+  lastHockey = ctx.currentTime;
   return true;
 }
-// raquete: power 0..1 (devolução fraquinha soa abafada; a pancada estala)
-export function pingPaddle(power = 0.5) {
-  if (!pingGate()) return;
+export function hockeyHit(power = 0.5) {
+  if (!hockeyGate()) return;
   const p = Math.max(0, Math.min(1, power));
-  if (sfx('pingpong-paddle', 0.4 + 0.5 * p, 0.05, { cutoff: 3000 + 15000 * p }, 0.96 + 0.08 * p)) return;
-  const v = 0.25 + p * 0.4; pingTone(620 + p * 220, 0.07, v, v * 0.9, 2600);
+  sfx('pool-ball', 0.25 + 0.6 * p, 0.05, { cutoff: 2500 + 12000 * p }, 0.62);
 }
-// quique na mesa: speed = velocidade vertical (m/s)
-export function pingTable(speed = 4) {
-  if (!pingGate()) return;
-  const v = Math.min(1, speed / 6);
-  if (sfx('pingpong-table', 0.25 + 0.65 * v, 0.05, { cutoff: 3500 + 14000 * v })) return;
-  const vol = Math.min(0.55, 0.12 + speed * 0.05); pingTone(1350, 0.05, vol, vol * 0.7, 4200);
-}
-// bola morta quicando no chão: mais grave e abafado que na mesa
-export function pingFloor(speed = 2) {
-  if (!pingGate()) return;
+export function hockeyWall(speed = 2) {
+  if (!hockeyGate()) return;
   const v = Math.min(1, speed / 5);
-  if (sfx('pingpong-table', 0.15 + 0.45 * v, 0.06, { cutoff: 1800 + 3500 * v }, 0.78)) return;
-  const vol = Math.min(0.3, 0.06 + speed * 0.04); pingTone(900, 0.05, vol, vol * 0.5, 2500);
+  sfx('pool-rail', 0.2 + 0.6 * v, 0.06, { cutoff: 2000 + 9000 * v }, 0.85);
 }
-// rede: "tup" surdo da bolinha na malha
-export function pingNet() {
-  if (!pingGate()) return;
-  if (sfx('pingpong-table', 0.3, 0.05, { cutoff: 800 }, 0.55)) return;
-  pingTone(240, 0.09, 0.12, 0.25, 900);
+export function hockeyGoal() {
+  if (!ctx) return;
+  sfx('pool-pocket', 0.8, 0.04, undefined, 0.8);
 }
 
 // Tabela (borda): a borracha da tabela + um baque grave pra dar corpo à madeira da mesa
