@@ -457,7 +457,6 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
   }
 
   // ---------------------------------------------------------------- mira / guia
-  const GUIDE_MAX = 0.55; // comprimento máximo da linha de mira (m)
   function computeGuide() {
     const c = cueBall();
     const dx = Math.cos(aim), dz = Math.sin(aim);
@@ -482,14 +481,6 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     const t = Math.min(bestT, tw);
     const gx = c.x + dx * t, gz = c.z + dz * t;
     const y = SURFACE_Y + 0.002;
-    // linha curta: só um pedaço da direção; o resto do caminho é com você
-    if (t > GUIDE_MAX) {
-      guide.geometry.setFromPoints([new THREE.Vector3(c.x, y, c.z), new THREE.Vector3(c.x + dx * GUIDE_MAX, y, c.z + dz * GUIDE_MAX)]);
-      guide.computeLineDistances();
-      guide.visible = true;
-      ghost.visible = guide2.visible = guide3.visible = false;
-      return;
-    }
     guide.geometry.setFromPoints([new THREE.Vector3(c.x, y, c.z), new THREE.Vector3(gx, y, gz)]);
     guide.computeLineDistances();
     ghost.position.set(gx, y, gz);
@@ -498,7 +489,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
       const nx = hit.x - gx, nz = hit.z - gz, d = Math.hypot(nx, nz);
       const ux = nx / d, uz = nz / d;
       const cosA = dx * ux + dz * uz; // cheio = 1, fino = 0
-      const len = 0.05 + 0.15 * cosA;
+      const len = 0.05 + 0.15 * cosA; // trajeto da bola alvo: curtinho
       guide2.geometry.setFromPoints([new THREE.Vector3(hit.x, y, hit.z), new THREE.Vector3(hit.x + ux * len, y, hit.z + uz * len)]);
       guide2.visible = true;
       // branca: sai pela tangente; seguir/puxar entorta pra frente/pra trás
@@ -507,7 +498,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
       tx += ux * k; tz += uz * k;
       const tl = Math.hypot(tx, tz);
       if (tl > 0.02) {
-        const l3 = 0.04 + 0.1 * Math.min(1, tl);
+        const l3 = 0.08 + 0.22 * Math.min(1, tl);
         guide3.geometry.setFromPoints([new THREE.Vector3(gx, y, gz), new THREE.Vector3(gx + tx / tl * l3, y, gz + tz / tl * l3)]);
         guide3.computeLineDistances();
         guide3.visible = true;
@@ -520,7 +511,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
       // efeito lateral abre/fecha o ângulo
       const sa = -spin.side * 0.25;
       const cx = rx * Math.cos(sa) - rz * Math.sin(sa), cz = rx * Math.sin(sa) + rz * Math.cos(sa);
-      guide3.geometry.setFromPoints([new THREE.Vector3(gx, y, gz), new THREE.Vector3(gx + cx * 0.12, y, gz + cz * 0.12)]);
+      guide3.geometry.setFromPoints([new THREE.Vector3(gx, y, gz), new THREE.Vector3(gx + cx * 0.3, y, gz + cz * 0.3)]);
       guide3.computeLineDistances();
       guide3.visible = true;
     }
