@@ -522,7 +522,7 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
     integrate(ball.p, ball.v, ball.w, h);
     netCheck(px, ball.p, ball.v);
     if (ball.p.y - R <= TOP && ball.v.y < 0 && ball.p.y > TOP - 0.05 && overTable(ball.p)) { if (ball.v.y < -0.4) SND.pingTable(Math.abs(ball.v.y)); bounceTable(ball.p, ball.v, ball.w); }
-    if (ball.p.y < R && ball.v.y < 0) { ball.p.y = R; if (ball.v.y < -0.5) SND.pingTable(Math.abs(ball.v.y) * 0.5); ball.v.y *= -0.6; ball.v.x *= 0.8; ball.v.z *= 0.8; }
+    if (ball.p.y < R && ball.v.y < 0) { ball.p.y = R; if (ball.v.y < -0.5) SND.pingFloor(Math.abs(ball.v.y)); ball.v.y *= -0.6; ball.v.x *= 0.8; ball.v.z *= 0.8; }
   }
 
   // ---------------------------------------------------------------- partida
