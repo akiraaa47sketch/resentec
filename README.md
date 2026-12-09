@@ -139,8 +139,10 @@ Passos que mudam de som na madeira e no piso de cerâmica (cozinha e xadrez do c
 bar ao fundo (abafado quando você está na cozinha), zumbido da geladeira, rangido da porta vaivém,
 coqueteleira chacoalhando, goles, arrotos depois do copão, tosse quando o drink é miserável demais ou
 o cigarro pega forte, isqueiro, torneira, rolha, moeda no balcão, peças de madeira no xadrez/damas e
-pedras de dominó. Tudo gravação real, com licença livre — veja `assets/sons/CREDITOS.md`
-(Oculus Audio Pack, CC BY 4.0; Kenney e outros, CC0). Se algum arquivo não carregar, o jogo cai
+pedras de dominó. Na sinuca: o couro do taco (e o estouro da saída), o estalo das bolas, a borracha
+da tabela, a bola caindo na caçapa e o rolar no feltro — tudo acompanhando a força de cada batida.
+Tudo gravação real, com licença livre — veja `assets/sons/CREDITOS.md`
+(Oculus Audio Pack, CC BY 4.0; Kenney, Freesound e outros, CC0). Se algum arquivo não carregar, o jogo cai
 pro som sintetizado.
 
 ### Jukebox

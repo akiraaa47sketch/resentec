@@ -1,7 +1,7 @@
 // Áudio: samples gravados (cartas do trutec; passos, vidro, madeira, líquido, arroto,
 // tosse, isqueiro, burburinho do bar... dos pacotes CC0 do Kenney e outros, e do
-// Oculus Audio Pack, CC BY 4.0 — créditos em assets/sons/CREDITOS.md) + sons sintetizados
-// (bolas de sinuca, caçapa, taco) e uma musiquinha da jukebox feita no WebAudio.
+// Oculus Audio Pack, CC BY 4.0; sinuca do Freesound, CC0 — créditos em assets/sons/CREDITOS.md)
+// + sons sintetizados (ping pong) e uma musiquinha da jukebox feita no WebAudio.
 // Se um sample não carregar, o som sintetizado antigo entra no lugar.
 
 let ctx = null;
@@ -16,6 +16,10 @@ const FILES = {
 // grupos com variações: nome-1.mp3 ... nome-N.mp3
 const GROUPS = { 'step-wood': 5, 'step-tile': 5, burp: 3, cough: 3, gulp: 2, 'glass-place': 3, creak: 3, wood: 4, domino: 3 };
 for (const [g, n] of Object.entries(GROUPS)) for (let i = 1; i <= n; i++) FILES[`${g}-${i}`] = `assets/sons/${g}-${i}.mp3`;
+// sinuca: WAV curtinhos (MP3 põe um respiro no começo e o estalo das bolas atrasaria)
+const POOL = { 'pool-ball': 5, 'pool-cue': 3, 'pool-rail': 3, 'pool-pocket': 2 };
+for (const [g, n] of Object.entries(POOL)) { GROUPS[g] = n; for (let i = 1; i <= n; i++) FILES[`${g}-${i}`] = `assets/sons/${g}-${i}.wav`; }
+for (const k of ['pool-break', 'pool-roll']) FILES[k] = `assets/sons/${k}.wav`;
 for (const k of ['pour', 'shake', 'sink', 'faucet-on', 'cork', 'cup-place', 'coin', 'ignite', 'lighter-click', 'amb-bar', 'amb-fridge']) FILES[k] = `assets/sons/${k}.mp3`;
 
 export function initAudio() {
@@ -31,7 +35,7 @@ export function initAudio() {
   }
 }
 
-export function play(name, vol = 1, rate = 1, { when = 0, dur = 0 } = {}) {
+export function play(name, vol = 1, rate = 1, { when = 0, dur = 0, cutoff = 0 } = {}) {
   if (!ctx) return false;
   const buf = buffers.get(name);
   if (!buf) return false;
@@ -41,19 +45,23 @@ export function play(name, vol = 1, rate = 1, { when = 0, dur = 0 } = {}) {
   const g = ctx.createGain();
   const t0 = ctx.currentTime + when;
   g.gain.setValueAtTime(vol, t0);
-  src.connect(g).connect(master);
+  // cutoff: passa-baixa (batida fraca soa mais abafada que batida forte)
+  if (cutoff && cutoff < 18000) {
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = cutoff; lp.Q.value = 0.5;
+    src.connect(lp).connect(g).connect(master);
+  } else src.connect(g).connect(master);
   src.start(t0);
   if (dur) { g.gain.setValueAtTime(vol, t0 + Math.max(0, dur - 0.15)); g.gain.linearRampToValueAtTime(0.0001, t0 + dur); src.stop(t0 + dur + 0.02); }
   return true;
 }
 // uma variação qualquer do grupo, com o tom um pouquinho diferente (não fica repetitivo)
 let lastVar = {};
-export function sfx(group, vol = 1, pitch = 0.06) {
+export function sfx(group, vol = 1, pitch = 0.06, opts) {
   const n = GROUPS[group] || 1;
   let i = 1 + Math.floor(Math.random() * n);
   if (n > 1 && i === lastVar[group]) i = (i % n) + 1;
   lastVar[group] = i;
-  return play(`${group}-${i}`, vol, 1 + (Math.random() * 2 - 1) * pitch);
+  return play(`${group}-${i}`, vol, 1 + (Math.random() * 2 - 1) * pitch, opts);
 }
 // som contínuo (loop) com volume e filtro ajustáveis: burburinho, geladeira, coqueteleira
 export function loop(name, vol = 1) {
@@ -68,7 +76,10 @@ export function loop(name, vol = 1) {
   src.connect(lp).connect(g).connect(master);
   src.start(0, src.loopStart);
   const h = {
-    set(v, cutoff = 20000, k = 0.15) { const t = ctx.currentTime; g.gain.setTargetAtTime(v, t, k); lp.frequency.setTargetAtTime(cutoff, t, k); },
+    set(v, cutoff = 20000, k = 0.15, rate = 0) {
+      const t = ctx.currentTime; g.gain.setTargetAtTime(v, t, k); lp.frequency.setTargetAtTime(cutoff, t, k);
+      if (rate) src.playbackRate.setTargetAtTime(rate, t, k);
+    },
     stop(fade = 0.15) { const t = ctx.currentTime; g.gain.setTargetAtTime(0, t, fade / 3); try { src.stop(t + fade + 0.05); } catch (e) { /* já parou */ } }
   };
   h.set(vol);
@@ -119,15 +130,28 @@ function noiseBuffer(sec) {
 let _noise = null;
 function noise() { if (!_noise) _noise = noiseBuffer(1); return _noise; }
 
-// Batida bola-bola: clique curto e agudo (volume ~ velocidade do impacto)
-let lastClack = 0;
-export function ballClack(speed) {
+// ------------------------------------------------------------------ sinuca
+// Gravações reais (Freesound, CC0 — ver assets/sons/CREDITOS.md). Volume, brilho e tom acompanham a
+// força do impacto; se o arquivo não carregou, entra o som sintetizado antigo.
+
+// Batida bola-bola. Na saída saem dezenas de choques quase juntos: deixa tocar uns poucos por vez,
+// senão vira chiado.
+let clackTimes = [];
+// when: atraso (s) pra cair no instante certo do passo de física dentro do quadro
+export function ballClack(speed, when = 0) {
   if (!ctx) return;
-  const now = ctx.currentTime;
-  if (now - lastClack < 0.015) return;
-  lastClack = now;
+  const now = ctx.currentTime + when;
   const v = Math.min(1, speed / 3.5);
-  if (v < 0.02) return;
+  if (v < 0.012) return;
+  clackTimes = clackTimes.filter(t => now - t < 0.06);
+  if (clackTimes.length >= 4 || (clackTimes.length && now - clackTimes[clackTimes.length - 1] < 0.008)) return;
+  clackTimes.push(now);
+  const vol = 0.95 * Math.pow(v, 0.75);
+  // batida fraca: mais grave e abafada; forte: estalo seco e brilhante
+  if (sfx('pool-ball', vol, 0.05, { when, cutoff: 2200 + 16000 * Math.pow(v, 0.6) })) return;
+  synthClack(v, now);
+}
+function synthClack(v, now) {
   const o = ctx.createOscillator();
   o.type = 'sine';
   o.frequency.setValueAtTime(2400 + Math.random() * 600, now);
@@ -164,21 +188,26 @@ export function pingPaddle(power = 0.5) { const v = 0.25 + Math.min(1, power) * 
 export function pingTable(speed = 4) { const v = Math.min(0.55, 0.12 + speed * 0.05); pingTone(1350, 0.05, v, v * 0.7, 4200); }
 export function pingNet() { if (!ctx) return; pingTone(240, 0.09, 0.12, 0.25, 900); }
 
-// Tabela (borda): baque abafado
-export function cushionThud(speed) {
+// Tabela (borda): a borracha da tabela + um baque grave pra dar corpo à madeira da mesa
+let lastRail = 0;
+export function cushionThud(speed, when = 0) {
   if (!ctx) return;
   const v = Math.min(1, speed / 4);
-  if (v < 0.03) return;
-  const now = ctx.currentTime;
+  if (v < 0.025) return;
+  const now = ctx.currentTime + when;
+  if (now - lastRail < 0.012) return;
+  lastRail = now;
+  const got = sfx('pool-rail', 0.8 * Math.pow(v, 0.8), 0.06, { when, cutoff: 1400 + 9000 * v });
   const o = ctx.createOscillator(); o.type = 'sine';
-  o.frequency.setValueAtTime(180, now); o.frequency.exponentialRampToValueAtTime(70, now + 0.12);
-  const g = ctx.createGain(); g.gain.setValueAtTime(0.35 * v, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-  o.connect(g).connect(master); o.start(now); o.stop(now + 0.15);
+  o.frequency.setValueAtTime(150, now); o.frequency.exponentialRampToValueAtTime(65, now + 0.1);
+  const g = ctx.createGain(); g.gain.setValueAtTime((got ? 0.18 : 0.35) * v, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+  o.connect(g).connect(master); o.start(now); o.stop(now + 0.13);
 }
 
-// Bola caindo na caçapa
+// Bola caindo na caçapa: o "tum" da boca e a bola rolando pro fundo do saquinho
 export function pocketDrop() {
   if (!ctx) return;
+  if (sfx('pool-pocket', 0.75, 0.05)) return;
   const now = ctx.currentTime;
   for (let i = 0; i < 3; i++) {
     const t = now + i * 0.07;
@@ -189,14 +218,28 @@ export function pocketDrop() {
   }
 }
 
-// Tacada: "toc" de couro
-export function cueHit(power) {
+// Tacada: couro do taco na branca. Tacada fraca é um "tic" abafado; a saída forte estala.
+export function cueHit(power, brk = false) {
   if (!ctx) return;
+  const p = Math.max(0, Math.min(1, power));
+  const vol = 0.3 + 0.6 * p;
+  if (brk && p > 0.55) play('pool-break', 0.9, 0.97 + Math.random() * 0.06);
+  if (sfx('pool-cue', vol, 0.04, { cutoff: 1800 + 14000 * p })) return;
   const now = ctx.currentTime;
   const n = ctx.createBufferSource(); n.buffer = noise();
   const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 2;
-  const g = ctx.createGain(); g.gain.setValueAtTime(0.6 * (0.3 + power), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.6 * (0.3 + p), now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
   n.connect(f).connect(g).connect(master); n.start(now, 0, 0.06);
+}
+
+// Bolas rolando no feltro: um loop que sobe e desce com a velocidade das bolas (0 = silêncio)
+let roll = null, rollQuiet = true;
+export function poolRoll(speed) {
+  if (!ctx) return;
+  if (speed <= 0.01) { if (rollQuiet) return; rollQuiet = true; } else rollQuiet = false;
+  if (!roll) { if (rollQuiet) return; roll = loop('pool-roll', 0); if (!roll) return; }
+  const v = Math.min(1, speed / 3);
+  roll.set(0.3 * Math.pow(v, 0.8), 500 + 5000 * v, 0.06, 0.8 + 0.4 * v);
 }
 
 // ------------------------------------------------------------------ cozinha / bebida

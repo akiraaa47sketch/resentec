@@ -1,6 +1,6 @@
 # Créditos dos sons
 
-Todos os sons foram convertidos pra MP3 mono, cortados e com o volume ajustado.
+Todos os sons foram convertidos pra mono, cortados e com o volume ajustado (MP3, menos os da sinuca, em WAV).
 
 ## CC BY 4.0 (precisa dar o crédito)
 
@@ -32,6 +32,19 @@ Modificado (cortado, volume, MP3 mono).
   - `sink` (bb - Fans and Drones/Sink and Faucet)
   - `amb-fridge` (bb - Fans and Drones/Refridgerator)
   - `cork` (BB_Retail Therapy Sample Pack/Cork Lid 1)
+- **Sinuca** — gravações do Freesound (https://freesound.org), todas CC0. Fatias já cortadas pelo projeto
+  [Acker-Cloud/felt](https://github.com/Acker-Cloud/felt/tree/4afa8a36ecf9a41faf76f8b9892963d53f328d5c/sounds)
+  (que lista a origem e a licença de cada uma); aqui só tirei o silêncio do começo, nivelei e fiz o loop do rolamento.
+  Ficam em WAV (o MP3 atrasaria o estalo):
+  - `pool-ball-1` ([billiard ball clack](https://freesound.org/s/539854/), Za-Games)
+  - `pool-ball-2..3, 5` ([Pool balls.wav](https://freesound.org/s/62331/), bsumusictech)
+  - `pool-ball-4`, `pool-roll` ([BILLIARD pool shots- CsG.wav](https://freesound.org/s/350918/), csaszi)
+  - `pool-break` ([Pool Table Ball Break (in a public bar) No.2](https://freesound.org/s/543482/), RossJuterbock)
+  - `pool-cue-1..3` ([S02-22 Billiards cue stick hits ball.wav](https://freesound.org/s/675330/), craigsmith)
+  - `pool-rail-1..2` ([8 ball - billiard.wav](https://freesound.org/s/147578/), allberto)
+  - `pool-rail-3` ([Billiards.wav](https://freesound.org/s/379327/), 13FPanska_Marval_Lukas)
+  - `pool-pocket-1` ([B_1 pool ball falling.wav](https://freesound.org/s/441857/), Yarmonics)
+  - `pool-pocket-2` ([Potting snooker balls.mp3](https://freesound.org/s/365525/), Caitlin_100)
 - **plinkfx** (https://github.com/maximilianfeix/plinkfx), sons CC0: `gulp-1..2` (potion-drink-1..2), `ignite` (ignite-1)
 
 Os sons CC0 vieram pela coletânea https://github.com/Robj1925/free-sfx-library, que guarda a licença de cada fonte.

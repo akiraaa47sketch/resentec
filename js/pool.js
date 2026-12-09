@@ -379,7 +379,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     events = newEvents();
     // na saída o taco vai com tudo
     strike(c, angle, pw * T.maxSpeed * (match.breakShot ? 1.15 : 1), side, vert);
-    SND.cueHit(pw);
+    SND.cueHit(pw, match.breakShot);
     showPower(0);
     phase = 'rolling';
     cueStrike = { t: 0, pw };
@@ -665,6 +665,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     }
     if (!active) return;
 
+    if (phase !== 'rolling') SND.poolRoll(0);
     if (phase === 'aim') {
       const fine = (keys.KeyA || keys.ArrowLeft ? -1 : 0) + (keys.KeyD || keys.ArrowRight ? 1 : 0);
       aim += fine * dt * (keys.ShiftLeft ? 0.6 : 0.15);
@@ -703,12 +704,17 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
         const nh = events.hits.length, nc = events.cushionHits.length;
         step(balls, h, events);
         spinMeshes(h);
-        for (let i = nh; i < events.hits.length; i++) SND.ballClack(events.hits[i]);
-        for (let i = nc; i < events.cushionHits.length; i++) SND.cushionThud(events.cushionHits[i]);
+        const when = (n - 1) * h;
+        for (let i = nh; i < events.hits.length; i++) SND.ballClack(events.hits[i], when);
+        for (let i = nc; i < events.cushionHits.length; i++) SND.cushionThud(events.cushionHits[i], when);
         accum -= h;
       }
+      // rolamento no feltro: "energia" de todas as bolas andando
+      let roll = 0;
+      for (const b of balls) if (!b.potted) roll += b.vx * b.vx + b.vz * b.vz;
+      SND.poolRoll(Math.sqrt(roll));
       syncMeshes(false);
-      if (!moving(balls) && !sinking.length) { phase = 'judging'; setTimeout(endOfShot, 250); }
+      if (!moving(balls) && !sinking.length) { phase = 'judging'; SND.poolRoll(0); setTimeout(endOfShot, 250); }
     }
     updateCamera(dt);
   }
@@ -746,6 +752,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     updateCamera(0.016);
   }
   function exit() {
+    SND.poolRoll(0);
     unlockMouse();
     active = false;
     phase = 'idle';
