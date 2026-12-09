@@ -10,12 +10,14 @@ import * as SND from '../audio.js';
 
 const L = 2.0, W = 1.0, TOP = 0.8;
 const HL = L / 2, HW = W / 2;
-const GOAL = 0.15;               // meia-largura da boca do gol
-const RP = 0.04, RM = 0.05;      // raio do disco e do rebatedor
+const GOAL = 0.18;               // meia-largura da boca do gol
+const RP = 0.058, RM = 0.075;    // raio do disco e do rebatedor
 const DT = 1 / 240;
-const PUCK_MAX = 7.5;            // velocidade máxima do disco (m/s)
-const MY_MAX = 7;                // velocidade máxima do seu rebatedor
-const FRICTION = 0.12, WALL_E = 0.88, HIT_E = 0.9;
+const PUCK_MAX = 6;              // velocidade máxima do disco (m/s)
+const MY_MAX = 16;               // velocidade máxima do seu rebatedor (alto = cola no cursor)
+// disco pesado: perde mais velocidade deslizando, quica menos e só leva parte do embalo do
+// rebatedor (TRANSFER), em vez de sair voando a qualquer encostada
+const FRICTION = 0.32, WALL_E = 0.8, HIT_E = 0.55, TRANSFER = 0.72;
 const WIN = 7;
 
 const LEVELS = {
@@ -87,7 +89,7 @@ export function createHockey({ scene, camera, dom, rig, pos, opponent, onExit, t
   }
 
   // ---------------------------------------------------------------- disco e rebatedores
-  const puckMesh = new THREE.Mesh(new THREE.CylinderGeometry(RP, RP, 0.012, 32), new THREE.MeshStandardMaterial({ color: '#e53935', roughness: 0.35, emissive: '#600', emissiveIntensity: 0.3 }));
+  const puckMesh = new THREE.Mesh(new THREE.CylinderGeometry(RP, RP, 0.018, 32), new THREE.MeshStandardMaterial({ color: '#e53935', roughness: 0.35, emissive: '#600', emissiveIntensity: 0.3 }));
   puckMesh.castShadow = true;
   root.add(puckMesh);
   function mallet(color) {
@@ -95,8 +97,8 @@ export function createHockey({ scene, camera, dom, rig, pos, opponent, onExit, t
     const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.4 });
     const base = new THREE.Mesh(new THREE.CylinderGeometry(RM, RM, 0.02, 32), mat); base.position.y = 0.01;
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(RM * 0.62, RM * 0.75, 0.025, 28), mat); ring.position.y = 0.032;
-    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.05, 20), mat); knob.position.y = 0.065;
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.02, 16, 10), mat); cap.position.y = 0.09;
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.03, 0.06, 20), mat); knob.position.y = 0.074;
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.027, 16, 10), mat); cap.position.y = 0.104;
     g.add(base, ring, knob, cap);
     g.traverse(o => { if (o.isMesh) o.castShadow = true; });
     return g;
@@ -148,7 +150,8 @@ export function createHockey({ scene, camera, dom, rig, pos, opponent, onExit, t
     puck.p.set(m.p.x + nx * min, m.p.y + nz * min);
     const rvx = puck.v.x - m.v.x, rvz = puck.v.y - m.v.y, vn = rvx * nx + rvz * nz;
     if (vn < 0) {
-      puck.v.x -= (1 + HIT_E) * vn * nx; puck.v.y -= (1 + HIT_E) * vn * nz;
+      const j = (1 + HIT_E) * TRANSFER * vn;
+      puck.v.x -= j * nx; puck.v.y -= j * nz;
       const sp = puck.v.length();
       if (sp > PUCK_MAX) puck.v.multiplyScalar(PUCK_MAX / sp);
       if (hitGate <= 0) { SND.hockeyHit(Math.min(1, -vn / 5)); hitGate = 0.06; }
@@ -324,7 +327,7 @@ export function createHockey({ scene, camera, dom, rig, pos, opponent, onExit, t
       if (puck.still > 3) { puck.v.set(0.6, -puck.p.y * 0.8); puck.still = 0; }
     } else puck.still = 0;
 
-    puckMesh.position.set(puck.p.x, TOP + 0.006 - (phase === 'play' ? 0 : Math.min(0.03, puck.sink * 0.12)), puck.p.y);
+    puckMesh.position.set(puck.p.x, TOP + 0.009 - (phase === 'play' ? 0 : Math.min(0.03, puck.sink * 0.12)), puck.p.y);
     myMesh.position.set(me.p.x, TOP, me.p.y);
     aiMesh.position.set(ai.p.x, TOP, ai.p.y);
 
@@ -349,7 +352,7 @@ export function createHockey({ scene, camera, dom, rig, pos, opponent, onExit, t
     look.set(pos.x - 0.25, TOP, pos.z);
     rig.goal(eye, look, 6 * dt);
   }
-  puckMesh.position.set(0.45, TOP + 0.006, 0);
+  puckMesh.position.set(0.45, TOP + 0.009, 0);
   myMesh.position.set(me.p.x, TOP, me.p.y);
   aiMesh.position.set(ai.p.x, TOP, ai.p.y);
   return {
