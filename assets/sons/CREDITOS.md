@@ -43,16 +43,7 @@ Modificado (cortado, volume, MP3 mono).
   - `pool-rail-3` ([Billiards.wav](https://freesound.org/s/379327/), 13FPanska_Marval_Lukas)
   - `pool-pocket-1` ([B_1 pool ball falling.wav](https://freesound.org/s/441857/), Yarmonics)
   - `pool-pocket-2` ([Potting snooker balls.mp3](https://freesound.org/s/365525/), Caitlin_100)
-- **Ping pong** — gravações do Freesound (https://freesound.org), todas CC0. Fatias tiradas de
-  [felitrejos/smarty-supreme](https://github.com/felitrejos/smarty-supreme/tree/13dde15828360feec64fc9d1d0d635ca3376e2b5/Assets/Sounds)
-  e [minwoo19930301/phone-controller-games](https://github.com/minwoo19930301/phone-controller-games/tree/HEAD/public/common/sfx/ball)
-  (os dois listam a origem e a licença de cada uma); aqui só tirei o silêncio do começo, encurtei a cauda e nivelei. Em WAV:
-  - `pingpong-paddle-1` ([Ping pong hit.WAV](https://freesound.org/s/418556/), 14FPanskaBubik_Lukas)
-  - `pingpong-paddle-2` ([Ping pong ball hit](https://freesound.org/s/269718/), michorvath)
-  - `pingpong-paddle-3` ([Ping Pong - Padded Paddle (thick)](https://freesound.org/s/628635/), el_boss)
-  - `pingpong-table-1..4` ([Ping Pong Ball.wav](https://freesound.org/s/445164/), BrendanSound12)
-  - `pingpong-table-5` ([ping pong ball](https://freesound.org/s/859918/), DigPro120)
-  - a rede e o chão usam os quiques da mesa, mais graves e abafados
+- **Air hockey** — reaproveita as gravações da sinuca acima (bola, tabela e caçapa), mais graves.
 - **Xadrez e damas** — peças de madeira de verdade num tabuleiro, gravações do Freesound (https://freesound.org), todas CC0.
   Fatias tiradas de [Pxxny/Chess-Career-Mode](https://github.com/Pxxny/Chess-Career-Mode/tree/fb87acf3ac0b1643356c81dfbbb7818c92620ce6/public/audio/chess),
   [devvinish/vinish-games-assets](https://github.com/devvinish/vinish-games-assets/tree/b2092bc1397c9d5cf584fa08c2313e69f9b82ca5/checkers/snd)

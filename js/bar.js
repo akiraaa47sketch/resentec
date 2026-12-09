@@ -10,7 +10,7 @@ import { prop, AREA } from './models.js';
 export const ROOM = { minX: -12, maxX: 12, minZ: -6, maxZ: 10, h: 3.6 };
 export const POOL_POS = new THREE.Vector3(-7.4, 0, 0.6);
 export const TRUCO_POS = new THREE.Vector3(6.8, 0, 0.6);
-export const PING_POS = new THREE.Vector3(-7.2, 0, 6.6);
+export const HOCKEY_POS = new THREE.Vector3(-7.2, 0, 6.6);
 export const CHESS_POS = new THREE.Vector3(8.6, 0, 6.6);
 export const CHECKERS_POS = new THREE.Vector3(4.9, 0, 6.6);
 export const DOMINO_POS = new THREE.Vector3(-2.4, 0, 6.9);
@@ -220,9 +220,9 @@ export function buildBar(scene) {
     addLight(pl, 1);
   }
   // pendentes de filamento: em cima das mesinhas redondas (luz baixa = clima de boteco),
-  // do ping pong e das mesas de jogo
+  // do air hockey e das mesas de jogo
   for (const [x, z] of [[-3.4, 1.9], [2.6, 2.2], [-0.4, 4.2]]) edisonPendant(x, z, 1.25, { intensity: 3.6, dist: 5.5 });
-  edisonPendant(PING_POS.x, PING_POS.z, 0.9, { intensity: 6, dist: 7 });
+  edisonPendant(HOCKEY_POS.x, HOCKEY_POS.z, 0.9, { intensity: 6, dist: 7 });
   edisonPendant(0.3, 0.6, 1.0, { intensity: 4, dist: 6.5 });
   for (const p of [CHESS_POS, CHECKERS_POS, DOMINO_POS]) edisonPendant(p.x, p.z, 1.3, { tier: 2, intensity: 2.6, dist: 4.5 });
 
@@ -1163,15 +1163,15 @@ export function buildBar(scene) {
   gameTable(CHECKERS_POS, 0.75, 'checkers', 'E — jogar damas com a Dona Cida', { name: 'Dona Cida', look: { skin: '#b07a55', hair: 'coque', hairColor: '#9a9a9a', glasses: 'gatinho', glassesColor: '#7a2a1a', eyes: 'cilios', marks: 'batom', top: 'mangaLonga', pattern: 'floral', topColor: '#7a3b8f', topColor2: '#f2d200', acc: 'perolas', bottom: 'calca', bottomColor: '#2b2236' } });
   gameTable(DOMINO_POS, 1.05, 'domino', 'E — jogar dominó com o Tonhão', { name: 'Tonhão', look: { skin: '#6b4029', hair: 'careca', hairColor: '#111', beard: 'cheia', acc: 'corrente', top: 'regata', topColor: '#c43c2c', bottom: 'bermuda', bottomColor: '#22324a', build: 'forte', mouth: 'sorrisao', brows: 'grossa' } });
 
-  // ping pong: o Juninho fica em pé na outra ponta
+  // air hockey: o Juninho fica em pé na outra ponta
   const juninho = buildPerson({ seated: false, name: 'Juninho', look: { skin: '#d9a47c', hair: 'cacheado', hairColor: '#2a1a10', top: 'camiseta', pattern: 'listrado', topColor: '#1f9d8b', topColor2: '#e8f7f4', bottom: 'short', bottomColor: '#222', shoeColor: '#f2f2f2', marks: 'sardas', build: 'magro', height: 'baixo', mouth: 'lingua' } });
-  juninho.group.position.set(PING_POS.x - 2.0, 0, PING_POS.z);
+  juninho.group.position.set(HOCKEY_POS.x - 1.3, 0, HOCKEY_POS.z - 0.2);
   juninho.group.rotation.y = Math.PI / 2;
   scene.add(juninho.group);
   updaters.push(juninho.update);
-  gameNpcs.pingpong = juninho;
-  addBox(PING_POS.x, PING_POS.z, 2.85, 1.6);
-  interactables.push({ id: 'pingpong', pos: PING_POS.clone().setY(0.8), radius: 2.3, label: 'E — jogar ping pong com o Juninho', box: { hx: 1.4, hz: 0.78 } });
+  gameNpcs.hockey = juninho;
+  addBox(HOCKEY_POS.x, HOCKEY_POS.z, 2.3, 1.3);
+  interactables.push({ id: 'hockey', pos: HOCKEY_POS.clone().setY(0.8), radius: 2.0, label: 'E — jogar air hockey com o Juninho', box: { hx: 1.15, hz: 0.65 } });
 
   // ---------------------------------------------------------------- cozinha (atrás da parede do balcão)
   const kitchen = buildKitchen(scene, { K: KITCHEN, DOOR, ROOM, M, mesh, std, addBox, addLight, interactables, updaters, surfaces, bulbMat, addHalo });
