@@ -1,7 +1,7 @@
 // Minigame de sinuca 3D: mesa, bolas, taco, câmera, mira e turnos (você x Billy).
 import * as THREE from 'three';
 import * as TX from './textures.js';
-import { T, POCKET_HOLES, rack, step, moving, newEvents, cloneBalls, strike, HEAD_X, FOOT_X, isStripe } from './pool-physics.js';
+import { T, POCKET_HOLES, CUSHION, rack, step, moving, newEvents, cloneBalls, strike, HEAD_X, FOOT_X, isStripe } from './pool-physics.js';
 import { newMatch, judge, applyJudgement, botChooseShot, validCueSpot, groupOf, remaining } from './pool-rules.js';
 import * as SND from './audio.js';
 
@@ -37,7 +37,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
 
   // ---------------------------------------------------------------- mesa
   const { L, W, R } = T;
-  const rail = 0.13, cushionW = 0.045;
+  const rail = 0.13, cushionW = CUSHION.w;
   const feltMat = TX.pbrMaterial(TX.felt('#0e6a3c', 512, 512), [4, 2], { normal: 1, normalScale: 0.15, roughness: 1 });
   const woodMat = TX.pbrMaterial(TX.woodGrain('#4a1f0c', 512, 256), [2, 1], { normal: 1.5, normalScale: 0.5, roughness: 0.62 });
   const cushionMat = new THREE.MeshStandardMaterial({ color: '#0b5a32', roughness: 0.9 });
@@ -93,15 +93,16 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     const m = flat(sh, cushionH, SURFACE_Y + cushionH, cushionMat);
     return m;
   }
-  const cg = 0.075, sg = 0.062;
+  // mesmas medidas da física (pool-physics.js): os bicos fecham em direção ao buraco
+  const { cornerGap: cg, sideGap: sg, cornerJaw: cj, sideJaw: sj } = CUSHION;
   for (const sz of [-1, 1]) {
-    addCushion(-L / 2 + cg, -sg, -L / 2 + cg - 0.022, -sg - 0.012, sz * 1, 'x');
-    addCushion(sg, L / 2 - cg, sg + 0.012, L / 2 - cg + 0.022, sz * 1, 'x');
+    addCushion(-L / 2 + cg, -sg, -L / 2 + cg - cj, -sg + sj, sz * 1, 'x');
+    addCushion(sg, L / 2 - cg, sg - sj, L / 2 - cg + cj, sz * 1, 'x');
   }
   for (const sx of [-1, 1]) {
     const sh = new THREE.Shape([
       [sx * L / 2, -W / 2 + cg], [sx * L / 2, W / 2 - cg],
-      [sx * (L / 2 + cushionW), W / 2 - cg + 0.022], [sx * (L / 2 + cushionW), -W / 2 + cg - 0.022]
+      [sx * (L / 2 + cushionW), W / 2 - cg + cj], [sx * (L / 2 + cushionW), -W / 2 + cg - cj]
     ].map(([u, v]) => new THREE.Vector2(u, v)));
     flat(sh, cushionH, SURFACE_Y + cushionH, cushionMat);
   }
@@ -127,16 +128,16 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     const body = flat(bodyS, 0.2, SURFACE_Y - 0.03, woodMat);
     body.receiveShadow = false;
   }
-  // pés
+  // pés (recuados: não podem ficar embaixo das caçapas do canto, senão aparecem dentro do buraco)
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, SURFACE_Y - 0.2, 0.16), woodMat);
-    leg.position.set(sx * (outerL / 2 - 0.22), (SURFACE_Y - 0.2) / 2, sz * (outerW / 2 - 0.22)); leg.castShadow = true; root.add(leg);
+    leg.position.set(sx * (outerL / 2 - 0.32), (SURFACE_Y - 0.2) / 2, sz * (outerW / 2 - 0.32)); leg.castShadow = true; root.add(leg);
   }
   // caçapas: boca com arremate de couro, parede escura e o saquinho de rede embaixo
-  const linerMat = new THREE.MeshStandardMaterial({ color: '#2a1d16', roughness: 0.9, side: THREE.DoubleSide });
+  const linerMat = new THREE.MeshStandardMaterial({ color: '#0c0806', roughness: 1, side: THREE.DoubleSide });
   const capMat = new THREE.MeshStandardMaterial({ color: '#1e1512', roughness: 0.45, metalness: 0.1 });
   const brassMat = new THREE.MeshStandardMaterial({ color: '#c9a04a', roughness: 0.35, metalness: 0.9 });
-  const netMat = new THREE.MeshStandardMaterial({ color: '#4a3020', roughness: 1, side: THREE.DoubleSide, map: (() => {
+  const netMat = new THREE.MeshStandardMaterial({ color: '#241710', roughness: 1, side: THREE.DoubleSide, map: (() => {
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
     g.fillStyle = '#6b4a30'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#1a0f08'; g.lineWidth = 6;
     for (let i = -64; i < 128; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 64, 64); g.stroke(); g.beginPath(); g.moveTo(i + 64, 0); g.lineTo(i, 64); g.stroke(); }
@@ -235,10 +236,14 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
   let mode = 'bot'; // 'bot' | 'treino'
   let phase = 'idle'; // 'aim' | 'place' | 'rolling' | 'bot' | 'over'
   let aim = 0;
-  let power = 0, charging = false, chargeT = 0, chargeMode = 'drag', dragY = 0;
+  let power = 0, charging = false, chargeT = 0, chargeMode = 'drag';
   const spin = { side: 0, vert: 0 };
   let skill = 0.65;
-  let camMode = 'top';
+  // câmera padrão: atrás do taco, girando com a mira (mouse preso). No celular, de cima.
+  const isTouch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+  const defaultCam = isTouch ? 'top' : 'aim';
+  let camMode = defaultCam;
+  let dragAcc = 0;
   let events = null, shotBefore = null;
   let accum = 0;
   let botPlan = null;
@@ -338,7 +343,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     for (const n in ballMeshes) { ballMeshes[n].visible = true; ballMeshes[n].scale.setScalar(1); }
     syncMeshes(true);
     aim = 0;
-    camMode = 'top';
+    camMode = defaultCam;
     setSpin(0, 0);
     updateHud();
     startTurn();
@@ -356,6 +361,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     } else {
       if (match.ballInHand || cueBall().potted) {
         phase = 'place';
+        unlockMouse();
         setMsg(match.breakShot ? 'Posicione a branca' : 'Bola na mão: clique pra posicionar a branca');
       } else {
         phase = 'aim';
@@ -373,7 +379,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     events = newEvents();
     // na saída o taco vai com tudo
     strike(c, angle, pw * T.maxSpeed * (match.breakShot ? 1.15 : 1), side, vert);
-    SND.cueHit(pw);
+    SND.cueHit(pw, match.breakShot);
     showPower(0);
     phase = 'rolling';
     cueStrike = { t: 0, pw };
@@ -405,7 +411,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
       setMsg(youWin ? 'VOCÊ GANHOU!' : 'Billy ganhou…');
       toast(`${who} ${res.msg}`);
       updateHud();
-      setTimeout(() => showEnd(youWin), 1400);
+      setTimeout(() => { unlockMouse(); showEnd(youWin); }, 1400);
       return;
     }
     if (cueBall().potted) { const c = cueBall(); c.potted = false; placeFree(c, HEAD_X, 0); ballMeshes[0].visible = true; ballMeshes[0].scale.setScalar(1); syncMeshes(true); }
@@ -523,6 +529,16 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
   }
 
   // ---------------------------------------------------------------- input
+  // Na câmera do taco o mouse fica preso (pointer lock): a mira gira com o movimento e o cursor
+  // nunca bate na borda da tela. Solta só quando precisa de cursor (posicionar a branca, câmera de
+  // cima, fim de jogo, Esc).
+  const locked = () => document.pointerLockElement === dom;
+  const wantsLock = () => active && !isTouch && camMode === 'aim' && (phase === 'aim' || phase === 'bot' || phase === 'rolling');
+  function lockMouse() {
+    if (!wantsLock() || locked() || !dom.requestPointerLock) return;
+    try { const r = dom.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* precisa de clique */ }
+  }
+  function unlockMouse() { if (locked() && document.exitPointerLock) document.exitPointerLock(); }
   function tablePointFromEvent(e) {
     const r = dom.getBoundingClientRect();
     pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
@@ -550,7 +566,9 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     }
     if (phase === 'aim' && charging && chargeMode === 'drag') {
       // puxa o mouse pra trás (pra baixo) = puxa o taco; volta pra frente = diminui
-      power = Math.max(0, Math.min(1, (e.clientY - dragY) / (Math.min(window.innerHeight, 900) * 0.3)));
+      // (pelo movimento do mouse, não pela posição: funciona com o mouse preso)
+      dragAcc = Math.max(0, dragAcc + (e.movementY || 0));
+      power = Math.min(1, dragAcc / (Math.min(window.innerHeight, 900) * 0.3));
       showPower(power);
       return;
     }
@@ -569,7 +587,9 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     if (e.button === 2) { charging = false; power = 0; showPower(0); return; }
     if (e.button !== 0) return;
     if (phase === 'place') return; // confirma no "up"
-    if (phase === 'aim') { charging = true; chargeMode = 'drag'; dragY = e.clientY; power = 0; }
+    // câmera do taco com o mouse solto: o primeiro clique só prende o mouse
+    if (phase === 'aim' && wantsLock() && !locked()) { lockMouse(); return; }
+    if (phase === 'aim') { charging = true; chargeMode = 'drag'; dragAcc = 0; power = 0; }
   }
   function onUp(e) {
     if (!active || e.button !== 0) return;
@@ -580,6 +600,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
         match.ballInHand = false;
         phase = 'aim';
         setMsg(match.breakShot ? 'Sua saída! Capricha na força' : 'Sua vez');
+        lockMouse();
       }
       return;
     }
@@ -592,7 +613,10 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
   function onKey(e, down) {
     if (!active) return;
     keys[e.code] = down;
-    if (down && e.code === 'KeyC') camMode = camMode === 'top' ? 'aim' : 'top';
+    if (down && e.code === 'KeyC' && !e.repeat) {
+      camMode = camMode === 'top' ? 'aim' : 'top';
+      if (camMode === 'aim') lockMouse(); else unlockMouse();
+    }
     if (down && !e.repeat && (phase === 'aim' || phase === 'place')) {
       const st = 0.25;
       if (e.code === 'KeyW' || e.code === 'ArrowUp') setSpin(spin.side, spin.vert + st);
@@ -621,6 +645,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     if (b.dataset.skill) skill = Number(b.dataset.skill);
     hud.classList.remove('hidden');
     newGame(v);
+    lockMouse(); // o clique no botão vale como gesto pro navegador prender o mouse
   });
 
   // ---------------------------------------------------------------- loop
@@ -640,6 +665,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     }
     if (!active) return;
 
+    if (phase !== 'rolling') SND.poolRoll(0);
     if (phase === 'aim') {
       const fine = (keys.KeyA || keys.ArrowLeft ? -1 : 0) + (keys.KeyD || keys.ArrowRight ? 1 : 0);
       aim += fine * dt * (keys.ShiftLeft ? 0.6 : 0.15);
@@ -678,12 +704,17 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
         const nh = events.hits.length, nc = events.cushionHits.length;
         step(balls, h, events);
         spinMeshes(h);
-        for (let i = nh; i < events.hits.length; i++) SND.ballClack(events.hits[i]);
-        for (let i = nc; i < events.cushionHits.length; i++) SND.cushionThud(events.cushionHits[i]);
+        const when = (n - 1) * h;
+        for (let i = nh; i < events.hits.length; i++) SND.ballClack(events.hits[i], when);
+        for (let i = nc; i < events.cushionHits.length; i++) SND.cushionThud(events.cushionHits[i], when);
         accum -= h;
       }
+      // rolamento no feltro: "energia" de todas as bolas andando
+      let roll = 0;
+      for (const b of balls) if (!b.potted) roll += b.vx * b.vx + b.vz * b.vz;
+      SND.poolRoll(Math.sqrt(roll));
       syncMeshes(false);
-      if (!moving(balls) && !sinking.length) { phase = 'judging'; setTimeout(endOfShot, 250); }
+      if (!moving(balls) && !sinking.length) { phase = 'judging'; SND.poolRoll(0); setTimeout(endOfShot, 250); }
     }
     updateCamera(dt);
   }
@@ -721,6 +752,8 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
     updateCamera(0.016);
   }
   function exit() {
+    SND.poolRoll(0);
+    unlockMouse();
     active = false;
     phase = 'idle';
     cue.visible = false; hideGuides();

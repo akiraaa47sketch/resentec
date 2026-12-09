@@ -24,27 +24,36 @@ export const T = {
   maxTip: 0.55                // ponto de batida máximo, em raios (0,5 R)
 };
 
-// caçapas: o círculo de queda fica um pouco pra dentro da boca
+// Caçapas encaixadas na madeira, ATRÁS da linha das tabelas (como mesa de verdade): a boca é
+// formada pelos bicos das borrachas e a bola só cai quando o centro dela passa da "garganta".
+// Canto: centro 3,2 cm pra fora da quina do pano. Meio: 6,5 cm pra fora da tabela.
+const CORNER_OUT = 0.032, SIDE_OUT = 0.065;
 export const POCKETS = [
-  { x: -T.L / 2 - 0.012, z: -T.W / 2 - 0.012, r: 0.064, corner: true },
-  { x: 0, z: -T.W / 2 - 0.024, r: 0.05, corner: false },
-  { x: T.L / 2 + 0.012, z: -T.W / 2 - 0.012, r: 0.064, corner: true },
-  { x: -T.L / 2 - 0.012, z: T.W / 2 + 0.012, r: 0.064, corner: true },
-  { x: 0, z: T.W / 2 + 0.024, r: 0.05, corner: false },
-  { x: T.L / 2 + 0.012, z: T.W / 2 + 0.012, r: 0.064, corner: true }
+  { x: -T.L / 2 - CORNER_OUT, z: -T.W / 2 - CORNER_OUT, r: 0.05, corner: true },
+  { x: 0, z: -T.W / 2 - SIDE_OUT, r: 0.05, corner: false },
+  { x: T.L / 2 + CORNER_OUT, z: -T.W / 2 - CORNER_OUT, r: 0.05, corner: true },
+  { x: -T.L / 2 - CORNER_OUT, z: T.W / 2 + CORNER_OUT, r: 0.05, corner: true },
+  { x: 0, z: T.W / 2 + SIDE_OUT, r: 0.05, corner: false },
+  { x: T.L / 2 + CORNER_OUT, z: T.W / 2 + CORNER_OUT, r: 0.05, corner: true }
 ];
 // furos desenhados na mesa (um pouco maiores que o círculo de queda)
-export const POCKET_HOLES = POCKETS.map(p => ({ x: p.x, z: p.z, r: p.corner ? 0.068 : 0.062, corner: p.corner }));
-// pontos pra onde mirar (centro da boca, na linha das tabelas)
+export const POCKET_HOLES = POCKETS.map(p => ({ x: p.x, z: p.z, r: p.corner ? 0.06 : 0.056, corner: p.corner }));
+// pontos pra onde mirar (meio da garganta, já pra dentro da boca)
 export const POCKET_AIM = POCKETS.map(p => p.corner
-  ? { x: Math.sign(p.x) * (T.L / 2 - 0.022), z: Math.sign(p.z) * (T.W / 2 - 0.022) }
-  : { x: 0, z: Math.sign(p.z) * (T.W / 2 + 0.01) });
+  ? { x: Math.sign(p.x) * (T.L / 2 - 0.01), z: Math.sign(p.z) * (T.W / 2 - 0.01) }
+  : { x: 0, z: Math.sign(p.z) * (T.W / 2 + 0.02) });
+
+// beirada do buraco: faixa de 1,6 cm em volta do círculo de queda que "puxa" a bola pra dentro
+const LIP = 0.016, LIP_ACC = 1.6;
 
 export const HEAD_X = -T.L / 4;   // linha de saída (cabeceira)
 export const FOOT_X = T.L / 4;    // ponto do triângulo
 
 // geometria das tabelas (as mesmas medidas que o pool.js usa pra desenhar)
-export const CUSHION = { w: 0.045, cornerGap: 0.075, sideGap: 0.062, cornerJaw: 0.022, sideJaw: 0.012 };
+// Boca: canto 2 bolas de largura (bico a bico), meio 2,25. Os bicos FECHAM em direção ao buraco
+// (ângulo de 142° no canto e 104° no meio, medida de mesa oficial): bola torta bate no bico e volta.
+// cornerJaw/sideJaw = quanto a ponta de fora do bico anda (ao longo da tabela) em direção à caçapa.
+export const CUSHION = { w: 0.045, cornerGap: 0.08, sideGap: 0.064, cornerJaw: 0.058, sideJaw: 0.011 };
 
 // Segmentos das tabelas: [x1, z1, x2, z2]. A bola (centro) não chega a menos de R deles.
 export const SEGMENTS = (() => {
@@ -53,8 +62,8 @@ export const SEGMENTS = (() => {
   for (const sz of [-1, 1]) {
     const zi = sz * W / 2, zo = sz * (W / 2 + w);
     // dois pedaços de tabela comprida, com os bicos
-    s.push([-L / 2 + cg, zi, -sg, zi], [-L / 2 + cg, zi, -L / 2 + cg - cj, zo], [-sg, zi, -sg - sj, zo]);
-    s.push([sg, zi, L / 2 - cg, zi], [sg, zi, sg + sj, zo], [L / 2 - cg, zi, L / 2 - cg + cj, zo]);
+    s.push([-L / 2 + cg, zi, -sg, zi], [-L / 2 + cg, zi, -L / 2 + cg - cj, zo], [-sg, zi, -sg + sj, zo]);
+    s.push([sg, zi, L / 2 - cg, zi], [sg, zi, sg - sj, zo], [L / 2 - cg, zi, L / 2 - cg + cj, zo]);
   }
   for (const sx of [-1, 1]) {
     const xi = sx * L / 2, xo = sx * (L / 2 + w);
@@ -283,10 +292,16 @@ function substep(balls, dt, ev) {
     for (let p = 0; p < POCKETS.length; p++) {
       const pk = POCKETS[p];
       const dx = b.x - pk.x, dz = b.z - pk.z;
-      if (dx * dx + dz * dz < pk.r * pk.r) {
+      const d2 = dx * dx + dz * dz;
+      if (d2 < pk.r * pk.r) {
         b.potted = true; b.pocket = p; b.vx = b.vz = b.wx = b.wy = b.wz = 0;
         if (ev) ev.potted.push(b.n);
         break;
+      }
+      // beirada arredondada da ardósia: bola que chega devagarinho na beira do buraco rola pra dentro
+      if (d2 < (pk.r + LIP) * (pk.r + LIP)) {
+        const d = Math.sqrt(d2), k = LIP_ACC * (1 - (d - pk.r) / LIP) * dt / d;
+        b.vx -= dx * k; b.vz -= dz * k;
       }
     }
     if (b.potted) continue;

@@ -8,19 +8,24 @@ balcão com cardápio, cozinha pra inventar drink, cantinho da TV com sofá, juk
   (fácil, médio ou difícil; ele simula as tacadas antes de jogar e usa efeito) ou treino livre.
   A física tem efeito de verdade: a bola desliza antes de rolar, então bater embaixo faz a branca
   voltar, em cima faz ela seguir, e o efeito lateral muda o rebote na tabela. A bola pode bater no
-  bico da caçapa e não entrar, e a saída espalha o triângulo direito.
+  bico da caçapa e não entrar, e a saída espalha o triângulo direito. As caçapas ficam encaixadas na
+  madeira, atrás da linha das tabelas, com boca de mesa oficial (2 bolas no canto, 2,25 no meio) e
+  bicos que fecham em direção ao buraco: bola torta ou forte demais bate no bico e volta, e bola
+  devagarinho que chega na beirada rola pra dentro.
 - **Mesa de truco**: Truco Paulista contra a turma do trutec, **Jailson**, **João** e **Thiago**,
   em 2 x 2 ou 1 x 1. As regras e os bots foram portados do trutec: manilha pela vira, melou,
   truco/seis/nove/doze, carta escondida (vai de costas e não vale nada), mão de 11 e mão de ferro.
 - **Xadrez** com o **Seu Abílio**: regras completas (roque, en passant, promoção), IA alfa-beta.
 - **Damas** com a **Dona Cida**: regra brasileira, com captura obrigatória pela maioria e dama que voa.
 - **Dominó** com o **Tonhão**: duplo-seis 1 x 1 com compra, partida até 50 pontos.
-- **Ping pong** com o **Juninho**: a raquete fica embaixo do cursor e a bola bate sozinha quando chega.
-  O movimento na hora do toque decide a jogada: parado devolve no meio da mesa, mouse pra cima é
-  tacada forte com topspin (bola alta vira smash), puxar pra baixo é cortada com backspin e arrastar
-  de lado mira e dá efeito curvo. Bola com arrasto do ar e efeito Magnus, saque que quica dos dois
-  lados, let na rede, troca de saque a cada 2 pontos, 11 com 2 de vantagem. Teclas 1/2/3 trocam a
-  dificuldade (fácil e médio mostram onde a bola do Juninho vai quicar). Prêmio de R$ 10/25/50.
+- **Ping pong** com o **Juninho**: a raquete fica exatamente embaixo do cursor, num plano em pé de
+  frente pra você (lado e altura); a distância até a rede se ajusta sozinha pra onde a bola vai
+  passar, e a câmera fica parada. Você rebate quando a bola passa pela raquete: parado devolve no
+  meio da mesa, puxar o mouse pra cima na batida é tacada forte com topspin (bola alta vira smash),
+  pra baixo é cortada com backspin e arrastar de lado mira e dá efeito curvo. Bola com arrasto do ar
+  e efeito Magnus, saque que quica dos dois lados, let na rede, troca de saque a cada 2 pontos, 11
+  com 2 de vantagem. Teclas 1/2/3 trocam a dificuldade (fácil e médio mostram onde a bola vai
+  quicar e um anel onde ela vai passar pela raquete). Prêmio de R$ 10/25/50.
 
 O truco não tem mais as vozes gritando "truco/seis/nove/doze"; os pedidos aparecem nos balões.
 
@@ -132,10 +137,15 @@ Fica tudo salvo no navegador.
 ### Sons
 Passos que mudam de som na madeira e no piso de cerâmica (cozinha e xadrez do chão), burburinho do
 bar ao fundo (abafado quando você está na cozinha), zumbido da geladeira, rangido da porta vaivém,
-coqueteleira chacoalhando, goles, arrotos depois do copão, tosse quando o drink é miserável demais ou
-o cigarro pega forte, isqueiro, torneira, rolha, moeda no balcão, peças de madeira no xadrez/damas e
-pedras de dominó. Tudo gravação real, com licença livre — veja `assets/sons/CREDITOS.md`
-(Oculus Audio Pack, CC BY 4.0; Kenney e outros, CC0). Se algum arquivo não carregar, o jogo cai
+arrotos depois do copão, tosse quando o drink é miserável demais ou o cigarro pega forte, isqueiro,
+torneira, rolha, moeda no balcão e pedras de dominó. Na sinuca: o couro do taco (e o estouro da saída),
+o estalo das bolas, a borracha da tabela, a bola caindo na caçapa e o rolar no feltro; no ping pong: a raquete, o quique na mesa,
+a rede e a bolinha morta no chão — tudo acompanhando a força de cada batida. No xadrez e nas damas,
+peças de madeira de verdade: pegar a peça, pousar, comer (a peça comida vai pro canto) e o tabuleiro
+sendo arrumado. Nas bebidas: copos tilintando, chope e refri caindo no copo, gelo da coqueteleira
+chacoalhando e caindo no copão, garrafas batendo na prateleira e o gole de verdade.
+Tudo gravação real, com licença livre — veja `assets/sons/CREDITOS.md`
+(Oculus Audio Pack, CC BY 4.0; Kenney, Freesound e outros, CC0). Se algum arquivo não carregar, o jogo cai
 pro som sintetizado.
 
 ### Jukebox

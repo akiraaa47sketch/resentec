@@ -1,9 +1,11 @@
 // Ping pong 3D: você na ponta de cá, o Juninho na de lá. Até 11, com 2 de vantagem.
 //
-// Controle: a raquete fica embaixo do cursor (mira de verdade, nada invertido). A bola bate
-// sozinha quando chega na raquete; o que muda a jogada é o movimento na hora do toque:
-//   parado = devolve no meio da mesa · mouse pra cima (pra frente) = tacada forte com topspin
-//   mouse pra baixo (puxando) = cortada com backspin · arrastar de lado = mira + efeito curvo.
+// Controle: a raquete fica exatamente embaixo do cursor, num plano em pé de frente pra você
+// (mouse pros lados = lado, pra cima/baixo = altura). A distância até a rede se ajusta sozinha pra
+// onde a bola vai passar, e a câmera fica parada. Você rebate quando a bola passa pela raquete;
+// o movimento do mouse na hora decide a jogada:
+//   parado = devolve no meio da mesa · puxar pra cima = tacada forte com topspin (bola alta = smash)
+//   puxar pra baixo = cortada com backspin · arrastar de lado = mira + efeito curvo.
 // Física: gravidade, arrasto do ar, efeito Magnus (a bola faz curva) e quique que "agarra" o efeito.
 // Regras: saque quica do seu lado e depois do outro, rede no saque = let, troca de saque a cada 2
 // pontos (a cada 1 no 10 a 10).
@@ -13,14 +15,15 @@ import * as SND from '../audio.js';
 
 const L = 2.74, W = 1.525, TOP = 0.76, NET = 0.1525, R = 0.02;
 const HL = L / 2, HW = W / 2;
-const G = 9.81, DRAG = 0.11, MAGNUS = 0.0045, REST = 0.88, SPIN_DECAY = 0.5;
+const G = 9.81, DRAG = 0.075, MAGNUS = 0.0032, REST = 0.88, SPIN_DECAY = 0.5;
+const PAD_X = HL + 0.24;   // distância "normal" da raquete (um pouco atrás da mesa)
 const DT = 1 / 240;
 const UP = new THREE.Vector3(0, 1, 0);
 
 const LEVELS = {
-  facil: { name: 'Fácil', speed: 2.3, react: 0.3, jitter: 0.2, power: 0.3, chop: 0.05, prize: 10, marker: true },
-  medio: { name: 'Médio', speed: 3.1, react: 0.2, jitter: 0.13, power: 0.55, chop: 0.15, prize: 25, marker: true },
-  dificil: { name: 'Difícil', speed: 4.1, react: 0.12, jitter: 0.08, power: 0.8, chop: 0.25, prize: 50, marker: false }
+  facil: { name: 'Fácil', speed: 2.3, react: 0.3, jitter: 0.2, power: 0.3, chop: 0.05, prize: 10, marker: true, hitR: 0.13 },
+  medio: { name: 'Médio', speed: 3.1, react: 0.2, jitter: 0.13, power: 0.55, chop: 0.15, prize: 25, marker: true, hitR: 0.12 },
+  dificil: { name: 'Difícil', speed: 4.1, react: 0.12, jitter: 0.08, power: 0.8, chop: 0.25, prize: 50, marker: false, hitR: 0.1 }
 };
 const LEVEL_KEYS = ['facil', 'medio', 'dificil'];
 const LV_KEY = 'resentec.pingpong.nivel';
@@ -226,6 +229,10 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
   const marker = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.045, 24), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0, depthWrite: false }));
   marker.rotation.x = -Math.PI / 2; marker.visible = false;
   root.add(marker);
+  // alvo no plano da raquete: onde a bola do Juninho vai passar (fácil e médio)
+  const aimRing = new THREE.Mesh(new THREE.RingGeometry(0.07, 0.085, 32), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }));
+  aimRing.rotation.y = Math.PI / 2; aimRing.visible = false;
+  root.add(aimRing);
   // clarão na batida
   const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial('rgba(255,240,200,1)', 'rgba(255,200,120,0)'), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
   flash.visible = false; root.add(flash);
@@ -242,11 +249,12 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
   let phase = 'wait';
   let score = [0, 0], server = 0, lastHitter = 0, bouncedOn = null, serving = false, serveOwn = false, letCall = false;
   let pause = 0, rally = 0, hitCooldown = 0, acc = 0, msgT = 0, serveTimer = 0;
-  const me = { p: new THREE.Vector3(HL + 0.3, TOP + 0.18, 0), prev: new THREE.Vector3(), vel: new THREE.Vector3(), target: new THREE.Vector3(), swing: 0 };
+  const me = { p: new THREE.Vector3(PAD_X, TOP + 0.18, 0), prev: new THREE.Vector3(), vel: new THREE.Vector3(), target: new THREE.Vector3(PAD_X, TOP + 0.18, 0), swing: 0, depth: PAD_X, depthTarget: PAD_X };
+  const intercept = new THREE.Vector3(); let hasIntercept = false;
   const ai = { p: new THREE.Vector3(-HL - 0.35, TOP + 0.18, 0), prev: new THREE.Vector3(), vel: new THREE.Vector3(), target: new THREE.Vector3(-HL - 0.35, TOP + 0.18, 0), react: 0, swing: 0 };
   const mouse = new THREE.Vector2(0, -0.2);
   const ray = new THREE.Raycaster();
-  const plane = new THREE.Plane(UP, -(TOP + 0.15));
+  const plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0); // plano em pé da raquete (x fixo)
   const hitPt = new THREE.Vector3();
 
   function setMouse(e) {
@@ -280,7 +288,7 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
   function placeForServe() {
     phase = 'wait'; serving = false; bouncedOn = null; letCall = false; rally = 0;
     ball.v.set(0, 0, 0); ball.w.set(0, 0, 0);
-    trail.visible = false; marker.visible = false;
+    trail.visible = false; marker.visible = false; hasIntercept = false; me.depthTarget = PAD_X;
     hud.score(scoreText());
     if (server === 0) say('Seu saque — mire e clique', 99);
     else { say(`Saque do ${NAME}…`, 99); serveTimer = 0.9 + Math.random() * 0.5; }
@@ -294,10 +302,11 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
     const p0 = ball.p.clone();
     let tz, pace;
     if (who === 0) {
-      const k = Math.min(1, Math.max(0, -me.vel.x) / 4.2);
+      const k = Math.min(1, Math.max(0, me.vel.y) / 3);
       tz = clamp(me.p.z + me.vel.z * 0.12, -HW + 0.12, HW - 0.12);
-      pace = 4.0 + k * 2.2;
-      const back = me.vel.x > 1.2 ? -80 : 20 + k * 90;
+      pace = 4.0 + k * 2.0;
+      const back = me.vel.y < -1.2 ? -80 : 20 + k * 90;
+      p0.y = Math.max(p0.y, TOP + 0.26); // saque baixo demais não passa da rede
       ball.w.crossVectors(UP, new THREE.Vector3(-1, 0, 0)).multiplyScalar(back);
     } else {
       tz = (Math.random() - 0.5) * (W - 0.3);
@@ -306,6 +315,7 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
       ball.w.crossVectors(UP, new THREE.Vector3(1, 0, 0)).multiplyScalar(kind < lv.chop * 1.5 ? -90 : 30 + Math.random() * 60);
       ball.w.y = (Math.random() - 0.5) * 50 * lv.power;
     }
+    ball.p.copy(p0);
     ball.v.copy(solveServe(p0, who, tz, pace, ball.w));
     lastHitter = who; bouncedOn = null; serving = true; serveOwn = false; letCall = false;
     hitCooldown = 0.2; rally = 0;
@@ -314,7 +324,7 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
     swingAnim(who);
     SND.pingPaddle(0.4);
     if (who === 1) showMarker();
-    else planAi();
+    else { planAi(); me.depthTarget = PAD_X; hasIntercept = false; }
   }
 
   // ---------------------------------------------------------------- batidas
@@ -327,18 +337,20 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
     swingAnim(who);
     SND.pingPaddle(power);
     flash.position.copy(ball.p); flashT = 0; flash.visible = true;
-    if (who === 1) showMarker(); else { marker.visible = false; planAi(); }
+    if (who === 1) showMarker(); else { marker.visible = false; planAi(); me.depthTarget = PAD_X; hasIntercept = false; }
   }
   function playerHit() {
     const v = me.vel;
-    const fwd = Math.max(0, -v.x), back = Math.max(0, v.x);
-    const k = Math.min(2, fwd / 4.2), kk = Math.min(1, k);
-    let speed = 4.6 + 5.4 * kk;
+    // puxar o mouse pra cima na batida = escovar a bola de baixo pra cima (topspin, mais forte);
+    // pra baixo = cortada (backspin); parado = bloqueio que volta no meio da mesa
+    const up = Math.max(0, v.y), down = Math.max(0, -v.y);
+    const k = Math.min(2.5, up / 3), kk = Math.min(1, k);
+    let speed = 4.4 + 4.6 * kk;
     let topspin = 25 + 135 * kk;
-    let tx = -HL * (0.42 + 0.45 * kk);
+    let tx = -HL * (0.45 + 0.42 * kk);
     let label = kk > 0.75 ? 'Tacada forte!' : '';
-    if (k > 1.3) { tx -= (k - 1.3) * 0.6; label = 'Forte demais…'; }   // isolou
-    if (back > 1.2 && fwd < 0.3) { speed = 4.0; topspin = -Math.min(170, 60 + back * 25); tx = -HL * 0.55; label = 'Cortada'; }
+    if (k > 1.8) { tx -= (k - 1.8) * 0.25; label = 'Forte demais…'; }   // exagerou: pode passar da mesa
+    if (down > 1.2 && up < 0.3) { speed = 3.9; topspin = -Math.min(170, 60 + down * 25); tx = -HL * 0.55; label = 'Cortada'; }
     if (ball.p.y > TOP + 0.36 && kk > 0.55) { speed += 2.2; topspin += 30; label = 'SMASH! 💥'; } // bola alta: pica
     const side = clamp(-v.z * 9, -70, 70);
     if (!label && Math.abs(side) > 35) label = 'Com efeito';
@@ -365,7 +377,7 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
     let tz = Math.random() < 0.65 ? away * (0.25 + Math.random() * 0.4) : (Math.random() - 0.5) * 0.9;
     let tx = HL * (0.62 + Math.random() * 0.25);
     tx += gauss() * jit; tz += gauss() * jit;
-    const speed = 4.4 + power * 5.2;
+    const speed = 3.9 + power * 4.8;
     const topspin = Math.random() < lv.chop ? -90 : 30 + power * 120;
     strike(1, tx, tz, speed, topspin, (Math.random() - 0.5) * 60 * lv.power, power);
   }
@@ -388,8 +400,25 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
     if (found) ai.target.set(clamp(p.x - 0.02, -HL - 0.75, -HL + 0.2), clamp(p.y, TOP + 0.04, TOP + 0.75), clamp(p.z, -1.1, 1.1));
     else ai.target.set(-HL - 0.35, TOP + 0.18, ai.p.z * 0.5); // bola fora: deixa passar
   }
+  // onde a bola do Juninho vai passar: a raquete avança/recua sozinha até lá
+  function planPlayer() {
+    hasIntercept = false;
+    let bounced = bouncedOn === 0 && !serving;
+    simulate(ball.p, ball.v, ball.w, 3, (p, v, ev) => {
+      if (ev === 'net') return true;
+      if (ev === 'bounce') {
+        if (p.x < 0 && !bounced) return false;          // saque: quique do lado dele
+        if (bounced) { intercept.copy(p); hasIntercept = true; return true; } // 2º quique: tinha que pegar antes
+        bounced = true;
+      }
+      if (bounced && (p.x >= PAD_X || (v.y < 0 && p.y < TOP + 0.28))) { intercept.copy(p); hasIntercept = true; return true; }
+      return false;
+    });
+    me.depthTarget = hasIntercept ? clamp(intercept.x, HL - 0.42, PAD_X + 0.1) : PAD_X;
+  }
   // onde a bola do Juninho vai quicar do seu lado
   function showMarker() {
+    planPlayer();
     marker.visible = false;
     if (!lv.marker) return;
     simulate(ball.p, ball.v, ball.w, 3, (p, v, ev) => {
@@ -405,7 +434,7 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
     if (phase !== 'rally') return;
     phase = 'dead';
     score[winner]++;
-    marker.visible = false;
+    marker.visible = false; hasIntercept = false;
     const long = rally >= 8 ? ` (rally de ${rally}!)` : '';
     say((winner === 0 ? `Ponto seu! ${why}` : `Ponto do ${NAME}. ${why}`) + long, 99);
     SND.play(winner === 0 ? 'ok' : 'err', 0.35);
@@ -455,13 +484,13 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
         if (side === lastHitter) return point(other(lastHitter), 'O saque não passou da rede.');
         if (letCall) return replayServe('Let! Raspou na rede no saque — saca de novo.');
         serving = false; bouncedOn = side;
-        if (side === 1) planAi(false); else marker.visible = false;
+        if (side === 1) planAi(false); else { marker.visible = false; planPlayer(); }
         return;
       }
       if (bouncedOn === null) {
         if (side === lastHitter) return point(other(lastHitter), lastHitter === 0 ? 'Bateu na rede e caiu do seu lado.' : `${NAME} bateu na rede.`);
         bouncedOn = side;
-        if (side === 1) planAi(false); else marker.visible = false;
+        if (side === 1) planAi(false); else { marker.visible = false; planPlayer(); }
         return;
       }
       return point(lastHitter, side === 0 ? 'Quicou duas vezes do seu lado.' : `Quicou duas vezes do lado do ${NAME}.`);
@@ -475,9 +504,13 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
     }
     // raquetes (só depois de a bola quicar do lado de quem rebate)
     if (hitCooldown > 0 || serving) return;
-    if (lastHitter === 1 && bouncedOn === 0 && ball.v.x > 0) {
-      const dx = ball.p.x - me.p.x, dy = ball.p.y - me.p.y, dz = ball.p.z - me.p.z;
-      if (dx > -0.06 && dx < 0.1 && Math.abs(dz) < 0.13 && Math.abs(dy) < 0.16) playerHit();
+    if (lastHitter === 1 && ball.v.x > 0 && px < me.p.x && ball.p.x >= me.p.x) {
+      // a bola cruzou o plano da raquete: pegou se passou dentro do raio da raquete
+      const dy = ball.p.y - me.p.y, dz = ball.p.z - me.p.z;
+      if (dy * dy + dz * dz < lv.hitR * lv.hitR) {
+        if (bouncedOn === 0) playerHit();
+        else if (bouncedOn === null && ball.p.x > HL) { ball.v.x *= -0.25; ball.v.y = 1; SND.pingPaddle(0.2); point(0, `A bola do ${NAME} ia pra fora.`); }
+      }
     } else if (lastHitter === 0 && bouncedOn === 1 && ball.v.x < 0) {
       const dx = ball.p.x - ai.p.x, dy = ball.p.y - ai.p.y, dz = ball.p.z - ai.p.z;
       if (dx < 0.06 && dx > -0.1 && Math.abs(dz) < 0.12 && Math.abs(dy) < 0.16) aiHit();
@@ -489,7 +522,7 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
     integrate(ball.p, ball.v, ball.w, h);
     netCheck(px, ball.p, ball.v);
     if (ball.p.y - R <= TOP && ball.v.y < 0 && ball.p.y > TOP - 0.05 && overTable(ball.p)) { if (ball.v.y < -0.4) SND.pingTable(Math.abs(ball.v.y)); bounceTable(ball.p, ball.v, ball.w); }
-    if (ball.p.y < R && ball.v.y < 0) { ball.p.y = R; if (ball.v.y < -0.5) SND.pingTable(Math.abs(ball.v.y) * 0.5); ball.v.y *= -0.6; ball.v.x *= 0.8; ball.v.z *= 0.8; }
+    if (ball.p.y < R && ball.v.y < 0) { ball.p.y = R; if (ball.v.y < -0.5) SND.pingFloor(Math.abs(ball.v.y)); ball.v.y *= -0.6; ball.v.x *= 0.8; ball.v.z *= 0.8; }
   }
 
   // ---------------------------------------------------------------- partida
@@ -504,7 +537,7 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
     hud.show(`Ping pong — ${NAME} (${lv.name})`, HELP);
     hud.onNew(newGame); hud.onExit(exit);
     dom.style.cursor = 'none';
-    me.p.set(HL + 0.3, TOP + 0.18, 0); me.vel.set(0, 0, 0);
+    me.p.set(PAD_X, TOP + 0.18, 0); me.vel.set(0, 0, 0); me.depth = me.depthTarget = PAD_X; hasIntercept = false;
     newGame();
   }
   function exit() {
@@ -523,21 +556,16 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
     if (!active) return;
     dt = Math.min(dt, 0.05);
 
-    // raquete: embaixo do cursor, num plano um pouco acima da mesa
+    // raquete: exatamente embaixo do cursor, num plano em pé na distância da bola
+    me.depth += (me.depthTarget - me.depth) * (1 - Math.exp(-dt * 7));
+    plane.constant = -(pos.x + me.depth);
     ray.setFromCamera(mouse, camera);
-    let tx = HL + 0.2, tz = me.target.z;
-    if (ray.ray.direction.y < -0.02 && ray.ray.intersectPlane(plane, hitPt)) { tx = hitPt.x - pos.x; tz = hitPt.z - pos.z; }
-    else tx = HL - 0.15;
-    me.target.set(clamp(tx, HL - 0.35, HL + 0.85), 0, clamp(tz, -1.05, 1.05));
-    let ty = TOP + 0.18;
-    if ((phase === 'rally') && lastHitter === 1 && ball.p.x > -0.2) ty = clamp(ball.p.y, TOP + 0.05, TOP + 0.7);
+    if (ray.ray.intersectPlane(plane, hitPt)) me.target.set(me.depth, clamp(hitPt.y, TOP - 0.02, TOP + 0.75), clamp(hitPt.z - pos.z, -1.0, 1.0));
+    else me.target.x = me.depth;
     me.prev.copy(me.p);
-    const kf = 1 - Math.exp(-dt * 28);
-    me.p.x += (me.target.x - me.p.x) * kf;
-    me.p.z += (me.target.z - me.p.z) * kf;
-    me.p.y += (ty - me.p.y) * (1 - Math.exp(-dt * 14));
+    me.p.lerp(me.target, 1 - Math.exp(-dt * 45));
     tmp.copy(me.p).sub(me.prev).divideScalar(Math.max(dt, 1e-3));
-    me.vel.lerp(tmp, 1 - Math.exp(-dt * 30));
+    me.vel.lerp(tmp, 1 - Math.exp(-dt * 25));
 
     // IA
     ai.prev.copy(ai.p);
@@ -564,13 +592,13 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
     // bola
     const sv0 = server === 0 ? me.p : ai.p, side = server === 0 ? 1 : -1;
     if (phase === 'wait') {
-      ball.p.set(sv0.x - side * 0.02, TOP + 0.24 + Math.abs(Math.sin(performance.now() / 260)) * 0.09, sv0.z + side * 0.13);
+      ball.p.set(sv0.x - side * 0.02, Math.max(TOP + 0.12, sv0.y + 0.06) + Math.abs(Math.sin(performance.now() / 260)) * 0.09, sv0.z + side * 0.13);
     } else if (phase === 'toss') {
       ball.v.y -= G * dt;
       ball.p.y += ball.v.y * dt;
       ball.p.x += (sv0.x - side * 0.06 - ball.p.x) * Math.min(1, dt * 10);
       ball.p.z += (sv0.z + side * 0.05 - ball.p.z) * Math.min(1, dt * 10);
-      if (ball.v.y < 0 && ball.p.y <= TOP + 0.32) doServe(server);
+      if (ball.v.y < 0 && ball.p.y <= Math.max(TOP + 0.3, sv0.y + 0.1)) doServe(server);
     } else {
       acc += dt;
       while (acc >= DT) { acc -= DT; if (phase === 'rally') stepBall(DT); else stepDead(DT); }
@@ -600,7 +628,11 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
     // pose das raquetes: inclina com o movimento + giro rápido na batida
     me.swing = Math.max(0, me.swing - dt * 5);
     myPad.position.copy(me.p);
-    myPad.rotation.set(clamp(me.vel.z * 0.05, -0.4, 0.4) - me.swing * 0.5, clamp(me.vel.z * 0.08, -0.5, 0.5) + Math.sin(me.swing * Math.PI) * 0.6, clamp(-me.vel.x * 0.06, -0.5, 0.5));
+    // subindo = face fechada (topspin), descendo = aberta (cortada), de lado = vira pra mira
+    myPad.rotation.set(clamp(me.vel.z * 0.05, -0.4, 0.4) - me.swing * 0.4, clamp(me.vel.z * 0.08, -0.5, 0.5) + Math.sin(me.swing * Math.PI) * 0.5, clamp(me.vel.y * 0.08, -0.6, 0.6));
+    // alvo de onde a bola vai passar pela raquete (fácil/médio)
+    aimRing.visible = lv.marker && hasIntercept && phase === 'rally' && lastHitter === 1;
+    if (aimRing.visible) { aimRing.position.set(me.depth + 0.003, intercept.y, intercept.z); aimRing.material.opacity = 0.35 + Math.sin(performance.now() / 110) * 0.15; }
     ai.swing = Math.max(0, ai.swing - dt * 5);
     aiPad.position.copy(ai.p);
     aiPad.rotation.set(0, Math.PI - Math.sin(ai.swing * Math.PI) * 0.6, clamp(ai.vel.x * 0.06, -0.5, 0.5));
@@ -620,9 +652,9 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
       }
     }
 
-    // câmera atrás de você, seguindo um pouco pro lado
-    eye.set(pos.x + HL + 1.75, TOP + 1.0, pos.z + me.p.z * 0.25);
-    look.set(pos.x - 0.4, TOP - 0.05, pos.z + me.p.z * 0.1);
+    // câmera parada atrás de você (se ela andasse, a raquete "nadava" embaixo do cursor)
+    eye.set(pos.x + HL + 1.6, TOP + 0.8, pos.z);
+    look.set(pos.x - 0.6, TOP - 0.05, pos.z);
     rig.goal(eye, look, 6 * dt);
   }
   myPad.position.copy(me.p); aiPad.position.copy(ai.p); aiPad.rotation.y = Math.PI;
@@ -630,6 +662,6 @@ export function createPingPong({ scene, camera, dom, rig, pos, opponent, onExit,
   return {
     enter, exit, update, get active() { return active; },
     // pra testes/depuração no console: window.__resentec.games.pingpong.state
-    get state() { return { phase, score: [...score], server, rally, lastHitter, bouncedOn, serving, ball, me, ai, level: levelKey }; }
+    get state() { return { phase, score: [...score], server, rally, lastHitter, bouncedOn, serving, ball, me, ai, level: levelKey, intercept: hasIntercept ? intercept : null }; }
   };
 }

@@ -186,6 +186,7 @@ export function buildBar(scene) {
   }
 
   // luz da sinuca (luminária comprida)
+  const POOL_LIGHT = { y: 2.9, i: 34, a: 1.0, p: 0.5 }; // altura da fonte, intensidade, abertura, penumbra
   {
     const g = new THREE.Group();
     g.add(mesh(rb(1.7, 0.14, 0.36, 0.05), M.enamel, { y: 1.82, cast: false }));
@@ -194,8 +195,10 @@ export function buildBar(scene) {
     for (const sx of [-0.7, 0.7]) g.add(mesh(new THREE.CylinderGeometry(0.005, 0.005, H - 1.89), M.black, { x: sx, y: (H + 1.89) / 2, cast: false }));
     g.position.copy(POOL_POS);
     scene.add(g);
-    const spot = new THREE.SpotLight(0xffe8c0, 24, 6, Math.PI / 3.2, 0.55, 1.6);
-    spot.position.set(POOL_POS.x, 1.74, POOL_POS.z);
+    // A fonte fica bem acima da luminária (perto do teto), com cone aberto: a luz chega quase igual
+    // no meio e nas pontas do pano, sem estourar o centro nem deixar as caçapas no escuro.
+    const spot = new THREE.SpotLight(0xffe8c0, POOL_LIGHT.i, 7, POOL_LIGHT.a, POOL_LIGHT.p, 1.6);
+    spot.position.set(POOL_POS.x, POOL_LIGHT.y, POOL_POS.z);
     spot.target.position.set(POOL_POS.x, 0, POOL_POS.z);
     spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0004; spot.shadow.normalBias = 0.02; spot.shadow.camera.near = 0.2;
     addLight(spot, 1);

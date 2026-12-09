@@ -114,7 +114,9 @@ export function createChess({ scene, camera, dom, rig, pos, topY, opponent, onEx
       ps.push(tw.to(meshes[rf], board.pos(rt), null, 0.35, 0.1, 0.03));
     }
     await Promise.all(ps);
-    SND.woodPiece();
+    if (cap >= 0) SND.pieceCapture();
+    else SND.pieceMove();
+    if (m.castle) SND.pieceMove(1.04, 0.09); // a torre pousa logo depois do rei
     s = CE.makeMove(s, m);
     last = m;
     sync();
@@ -144,7 +146,7 @@ export function createChess({ scene, camera, dom, rig, pos, topY, opponent, onEx
     if (!p) return;
     const i = board.square(p);
     if (i < 0) return;
-    if (s.b[i] && CE.colorOf(s.b[i]) === 'w') { sel = i; marks(); SND.play('click', 0.4); return; }
+    if (s.b[i] && CE.colorOf(s.b[i]) === 'w') { sel = i; marks(); SND.pieceLift(); return; }
     if (sel >= 0) {
       const m = CE.legalMoves(s).find(mm => mm.from === sel && mm.to === i);
       if (m) playerMove(m);
@@ -156,6 +158,7 @@ export function createChess({ scene, camera, dom, rig, pos, topY, opponent, onEx
   function newGame() {
     s = CE.initialState(); over = false; busy = false; sel = -1; last = null; captured = [];
     tw.clear(); sync(); marks();
+    SND.boardSetup();
     hud.score(`Você <b>brancas</b> × <b>pretas</b> ${NAME}`);
     status();
   }
