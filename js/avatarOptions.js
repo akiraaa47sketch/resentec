@@ -61,7 +61,7 @@ export const TABS = [
     id: 'calca', label: 'Calça e pé', groups: [
       { key: 'bottom', label: 'Modelo', options: [['calca', 'Calça'], ['jeans', 'Jeans'], ['cargo', 'Cargo'], ['larga', 'Pantalona'], ['bermuda', 'Bermuda'], ['short', 'Short']] },
       { key: 'bottomColor', label: 'Cor', colors: PANTS_COLORS },
-      { key: 'shoes', label: 'Calçado', options: [['tenis', 'Tênis'], ['botinha', 'Tênis cano alto'], ['sapato', 'Sapato'], ['chinelo', 'Chinelo']] },
+      { key: 'shoes', label: 'Calçado', options: [['tenis', 'Tênis'], ['botinha', 'Tênis cano alto'], ['sapato', 'Sapato'], ['bota', 'Bota'], ['sapatilha', 'Sapatilha'], ['chinelo', 'Chinelo']] },
       { key: 'shoeColor', label: 'Cor do calçado', colors: SHOE_COLORS }
     ]
   },
