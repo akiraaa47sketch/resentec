@@ -25,7 +25,7 @@ export const TABS = [
   },
   {
     id: 'cabelo', label: 'Cabelo', groups: [
-      { key: 'hair', label: 'Corte', options: [['curto', 'Social'], ['topete', 'Topete'], ['espetado', 'Espetado'], ['baguncado', 'Bagunçado'], ['franja', 'Joãozinho'], ['raspado', 'Raspado'], ['cacheado', 'Cacheado'], ['black', 'Black power'], ['moicano', 'Moicano'], ['punk', 'Punk de lado'], ['juba', 'Juba'], ['longo', 'Longo liso'], ['liso', 'Liso reto'], ['ondulado', 'Longo de lado'], ['repicado', 'Repicado'], ['chanel', 'Chanel com tiara'], ['cacheadoLongo', 'Longo cacheado'], ['rabo', 'Rabo de cavalo'], ['coque', 'Coque'], ['chiquinha', 'Maria-chiquinha'], ['dread', 'Dread'], ['calvo', 'Calvo'], ['careca', 'Careca']] },
+      { key: 'hair', label: 'Corte', options: [['franjao', 'Franjão'], ['topeteLado', 'Topete de lado'], ['social', 'Social com risca'], ['curtinho', 'Curtinho'], ['longoFranja', 'Longo com franja'], ['longoRisca', 'Longo repartido'], ['longoCamadas', 'Longo em camadas'], ['curto', 'Social'], ['topete', 'Topete'], ['espetado', 'Espetado'], ['baguncado', 'Bagunçado'], ['franja', 'Joãozinho'], ['raspado', 'Raspado'], ['cacheado', 'Cacheado'], ['black', 'Black power'], ['moicano', 'Moicano'], ['punk', 'Punk de lado'], ['juba', 'Juba'], ['longo', 'Longo liso'], ['liso', 'Liso reto'], ['ondulado', 'Longo de lado'], ['repicado', 'Repicado'], ['chanel', 'Chanel com tiara'], ['cacheadoLongo', 'Longo cacheado'], ['rabo', 'Rabo de cavalo'], ['coque', 'Coque'], ['chiquinha', 'Maria-chiquinha'], ['dread', 'Dread'], ['calvo', 'Calvo'], ['careca', 'Careca']] },
       { key: 'hairColor', label: 'Cor', colors: HAIR_COLORS }
     ]
   },
@@ -61,7 +61,7 @@ export const TABS = [
     id: 'calca', label: 'Calça e pé', groups: [
       { key: 'bottom', label: 'Modelo', options: [['calca', 'Calça'], ['jeans', 'Jeans'], ['cargo', 'Cargo'], ['larga', 'Pantalona'], ['bermuda', 'Bermuda'], ['short', 'Short']] },
       { key: 'bottomColor', label: 'Cor', colors: PANTS_COLORS },
-      { key: 'shoes', label: 'Calçado', options: [['tenis', 'Tênis'], ['botinha', 'Tênis cano alto'], ['sapato', 'Sapato'], ['chinelo', 'Chinelo']] },
+      { key: 'shoes', label: 'Calçado', options: [['tenis', 'Tênis'], ['botinha', 'Tênis cano alto'], ['sapato', 'Sapato'], ['bota', 'Bota'], ['sapatilha', 'Sapatilha'], ['chinelo', 'Chinelo']] },
       { key: 'shoeColor', label: 'Cor do calçado', colors: SHOE_COLORS }
     ]
   },

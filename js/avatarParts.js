@@ -223,7 +223,7 @@ function modelHair(H, L, hat, parts) {
   const mat = hairMaterial(L.hairColor, { side: THREE.DoubleSide });
   const capMat = hairMaterial(new THREE.Color(L.hairColor).multiplyScalar(0.82));
   // moicano: só a crista vem do modelo; os lados raspados são o degradê procedural
-  if (L.hair === 'moicano') grp.add(buildHair(H, { ...L, hair: 'raspado' }, hat, true));
+  if (L.hair === 'moicano' || L.hair === 'curtinho') grp.add(buildHair(H, { ...L, hair: 'raspado' }, hat, true));
   for (const p of parts) {
     if (hat && p.accent) continue; // tiara some embaixo do chapéu
     const g = hat ? squashUnderHat(H, p.geo, hat) : p.geo;

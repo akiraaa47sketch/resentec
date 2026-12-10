@@ -27,3 +27,10 @@ Por fim ganhou uma "casquinha" por baixo pra tapar os buracos entre as mechas.
 
 Formato: `cabelos.json` (índice) + `cabelos.bin` (posições em Int16, 1/10000 m; índices Uint16),
 lidos por `js/hairModels.js`. Se não carregar, o avatar usa o cabelo procedural.
+
+## cabelos2.json / cabelos2.bin
+Franjão, Topete de lado, Social com risca, Curtinho, Longo com franja, Longo repartido e Longo em camadas
+vêm do **Ultimate Animated Character Pack** de **Quaternius** (https://quaternius.com), licença **CC0 1.0** (domínio público).
+Obtidos do espelho github.com/Yametech12/ghostname-3d-assets (modelos Casual_Male, Casual2_Male, Casual3_Male,
+OldClassy_Male, Casual_Female, Casual2_Female, Doctor_Female_Young). Só a malha do cabelo foi extraída e
+reajustada ao formato da cabeça do boneco; foi gerada também uma "casquinha" no couro cabeludo pra fechar os vãos.

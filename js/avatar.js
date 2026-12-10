@@ -7,6 +7,7 @@ import { DEFAULT_LOOK } from './avatarOptions.js';
 import { drawFace, FACE_W, FACE_CY } from './avatarFace.js';
 import { buildHair, buildHat, buildGlasses, buildAccessory, buildTopExtras, buildEarrings, disposeTree } from './avatarParts.js';
 import { roundedBox } from './geo.js';
+import { shoeModel } from './shoeModels.js';
 
 // cabeça (e tudo que vai nela: rosto, cabelo, chapéu, óculos) desenhada no tamanho "cabeção" e
 // reduzida por HEAD_S a partir do pescoço
@@ -264,6 +265,7 @@ export function createAvatar(look = DEFAULT_LOOK, opts = {}) {
     shoe: new THREE.MeshStandardMaterial({ color: '#222', roughness: 0.6 }),
     sole: new THREE.MeshStandardMaterial({ color: '#f3f1ea', roughness: 0.7 }),
     darkSole: new THREE.MeshStandardMaterial({ color: '#2a1a12', roughness: 0.7 }),
+    shoeDark: new THREE.MeshStandardMaterial({ color: '#222', roughness: 0.6 }),
     sock: new THREE.MeshStandardMaterial({ color: '#f5f5f2', roughness: 0.9 }),
     apron: new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.85, side: THREE.DoubleSide })
   };
@@ -359,19 +361,33 @@ export function createAvatar(look = DEFAULT_LOOK, opts = {}) {
       else add('thigh' + n, along(lathe(capsule(-0.06, L3, rp * 1.04, rp * 0.98)), down), M.pants);
       if (shinCut > 0 && shinCut < 1) add('shin' + n, along(lathe(capsule(0, L4 * shinCut, rp * 0.98, rp * 0.98, 'round', 'flat')), down), M.pants);
       else if (shinCut >= 1) {
-        const flare = bot === 'larga' ? 1.32 : wide ? 1.08 : 1.0;
-        add('shin' + n, along(lathe(capsule(0, L4 + 0.01, rp * 0.98, rp * flare, 'round', 'flat')), down), M.pants);
+        // bota e tênis de cano: a barra abre um pouco pro cano não atravessar a calça
+        const boot = L.shoes === 'bota' || L.shoes === 'botinha' ? 1.1 : 1;
+        const flare = Math.max(boot, bot === 'larga' ? 1.32 : wide ? 1.08 : 1.0);
+        add('shin' + n, along(lathe(capsule(0, L4 + 0.01, rp * 0.98 * (boot > 1 ? 1.05 : 1), rp * flare, 'round', 'flat')), down), M.pants);
       }
       if (bot === 'cargo') { // bolsos laterais
         const pk = add('thigh' + n, roundedBox(0.03, 0.09, 0.08, 0.012, 2), M.pants, new THREE.Vector3(s * rp * 0.98, -L3 * 0.55, 0));
         pk.rotation.z = s * 0.05;
       }
-      if (shinCut < 1 && L.shoes !== 'chinelo') add('shin' + n, along(lathe(capsule(L4 * 0.72, L4, rl * 0.92, rl * 0.92, 'flat', 'flat')), down), M.sock);
+      if (shinCut < 1 && !['chinelo', 'sapatilha', 'bota', 'botinha'].includes(L.shoes)) add('shin' + n, along(lathe(capsule(L4 * 0.72, L4, rl * 0.92, rl * 0.92, 'flat', 'flat')), down), M.sock);
       buildShoe('foot' + n);
     }
   }
   function buildShoe(slot) {
     const st = L.shoes || 'tenis';
+    // modelo 3D (Quaternius): o pé esquerdo é o do arquivo, o direito é o espelho
+    const model = shoeModel(st);
+    if (model) {
+      const mat = { main: M.shoe, sole: M.sole, dark: M.shoeDark, skin: M.skin };
+      for (const p of model) {
+        const m = add(slot, p.geo, mat[p.role] || M.shoe);
+        // acompanha a grossura da perna (magro/forte); o pé direito é espelhado
+        const k = (BUILD[L.build] || BUILD.normal).limb;
+        m.scale.set(slot.endsWith('R') ? -k : k, 1, Math.sqrt(k));
+      }
+      return;
+    }
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
     if (st === 'chinelo') {
       add(slot, roundedBox(0.125, 0.06, 0.2, 0.03, 2), M.skin, V(0, -0.055, 0.045));
@@ -404,7 +420,8 @@ export function createAvatar(look = DEFAULT_LOOK, opts = {}) {
     uTop.uTopStyle.value = TOP_STYLE[L.top] ?? 0; uTop.uPattern.value = PATTERN[L.pattern] ?? 0;
     uBot.uBot.value.set(L.bottomColor); uBot.uBotStyle.value = BOTTOM[L.bottom] ?? 0;
     M.shoe.color.set(L.shoeColor);
-    M.shoe.roughness = L.shoes === 'sapato' ? 0.3 : 0.6;
+    M.shoe.roughness = L.shoes === 'sapato' || L.shoes === 'sapatilha' ? 0.3 : L.shoes === 'bota' ? 0.5 : 0.6;
+    M.shoeDark.color.set(L.shoeColor).multiplyScalar(0.55);
     M.apron.color.set(L.topColor2);
     scale = HEIGHT_K[L.height] ?? 1;
     body.scale.setScalar(scale);
