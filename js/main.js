@@ -83,8 +83,10 @@ wallet.onChange((m, delta, why) => {
   if (delta && moneyShown) {
     moneyEl.classList.remove('up', 'down'); void moneyEl.offsetWidth;
     moneyEl.classList.add(delta > 0 ? 'up' : 'down');
+    clearTimeout(moneyEl._t);
+    moneyEl._t = setTimeout(() => moneyEl.classList.remove('up', 'down'), 600);
   }
-  if (delta > 0) toast(`+ R$ ${delta}${why ? ' — ' + why : ''} 💸`, 3200);
+  if (delta > 0) toast(`+ R$ ${delta}${why ? ' · ' + why : ''}`, 3200);
   moneyShown = true;
 });
 

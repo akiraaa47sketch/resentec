@@ -96,7 +96,7 @@ export function createTV({ tv, toast }) {
     sizeFrame();
     useTexture();
     stream.getVideoTracks()[0].addEventListener('ended', stop);
-    toast('📺 Sua tela tá na TV do bar!');
+    toast('Sua tela tá na TV do bar');
     refresh();
     close();
   }

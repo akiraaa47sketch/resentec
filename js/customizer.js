@@ -15,23 +15,23 @@ export function createCustomizer({ renderer, onClose, draw }) {
 
   // ---------------------------------------------------------------- estúdio
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#1a0c22');
+  scene.background = new THREE.Color('#120c09');
   scene.fog = new THREE.Fog('#1a0c22', 7, 16);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 40);
-  scene.add(new THREE.HemisphereLight('#ffe6d0', '#3a1840', 1.6));
+  scene.add(new THREE.HemisphereLight('#ffe6d0', '#3a2418', 1.6));
   const key = new THREE.DirectionalLight('#fff2e0', 3.0);
   key.position.set(2.5, 4, 4); key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
   Object.assign(key.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1, near: 0.5, far: 12 });
   scene.add(key);
-  const rim = new THREE.DirectionalLight('#ff4fa0', 1.6); rim.position.set(-3, 2.5, -3); scene.add(rim);
-  const rim2 = new THREE.DirectionalLight('#5ab0ff', 1.0); rim2.position.set(3, 1.5, -2.5); scene.add(rim2);
-  // chão: disco com um anel neon
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(1.1, 64), new THREE.MeshStandardMaterial({ color: '#2a1630', roughness: 0.5, metalness: 0.2 }));
+  const rim = new THREE.DirectionalLight('#ffb35c', 1.6); rim.position.set(-3, 2.5, -3); scene.add(rim);
+  const rim2 = new THREE.DirectionalLight('#c9d6ff', 0.6); rim2.position.set(3, 1.5, -2.5); scene.add(rim2);
+  // chão: disco de madeira com um aro âmbar, como a luz do bar
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(1.1, 64), new THREE.MeshStandardMaterial({ color: '#2a1c16', roughness: 0.6, metalness: 0.1 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.02, 8, 96), new THREE.MeshBasicMaterial({ color: '#ff2e88' }));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.02, 8, 96), new THREE.MeshBasicMaterial({ color: '#f0a23b' }));
   ring.rotation.x = Math.PI / 2; ring.position.y = 0.01; scene.add(ring);
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshStandardMaterial({ color: '#160a1c', roughness: 1 }));
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshStandardMaterial({ color: '#140d0a', roughness: 1 }));
   back.rotation.x = -Math.PI / 2; back.position.y = -0.01; back.receiveShadow = true; scene.add(back);
 
   let avatar = null;

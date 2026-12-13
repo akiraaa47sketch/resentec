@@ -134,7 +134,7 @@ export function createHockey({ scene, camera, dom, rig, pos, opponent, onExit, t
     levelKey = LEVEL_KEYS[i]; lv = LEVELS[levelKey];
     try { localStorage.setItem(LV_KEY, levelKey); } catch (err) { /* sem storage */ }
     hud.show(`Air hockey — ${NAME} (${lv.name})`, HELP);
-    toast && toast(`Dificuldade: ${lv.name}. Partida nova!`, 1800);
+    toast && toast(`Dificuldade: ${lv.name}. partida nova`, 1800);
     newGame();
   });
 
@@ -249,7 +249,7 @@ export function createHockey({ scene, camera, dom, rig, pos, opponent, onExit, t
     puck.sink = 0; puck.inGoal = puck.p.x > 0 ? 1 : -1;
     SND.hockeyGoal();
     hud.score(scoreText());
-    say(who === 0 ? 'GOL! ⚡' : `Gol do ${NAME}.`, 99);
+    say(who === 0 ? 'GOL!' : `Gol do ${NAME}.`, 99);
     SND.play(who === 0 ? 'ok' : 'err', 0.35);
     const [a, b] = score;
     if (a >= WIN || b >= WIN) {
@@ -258,7 +258,7 @@ export function createHockey({ scene, camera, dom, rig, pos, opponent, onExit, t
       if (win && wallet) wallet.add(lv.prize, 'vitória no air hockey');
       setTimeout(() => {
         if (!active) return;
-        endPanel(win ? 'Você ganhou no air hockey! 🏒' : `${NAME} ganhou no air hockey`,
+        endPanel(win ? 'Você ganhou no air hockey!' : `${NAME} ganhou no air hockey`,
           `Placar: ${a} x ${b} · ${lv.name}${win && wallet ? ` · +R$ ${lv.prize}` : ''}`, newGame, exit);
       }, 1300);
       return;

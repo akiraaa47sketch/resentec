@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import * as SND from './audio.js';
 import { LIQUORS, MIXERS, SHAKER_MAX, COPAO_MAX, ingredient, newBottle, newMixer, newShaker, newCopao, newSmokes,
-  makeMesh, refreshMesh, emojiOf, fillOf, countOf, describe, totalDoses, listContents, brew, miseryText } from './items.js';
+  makeMesh, refreshMesh, tagHtml, fillOf, countOf, describe, totalDoses, listContents, brew, miseryText } from './items.js';
 
 const SLOTS = 8;
 const SHAKERS = 6;           // coqueteleiras no bar (nem mais, nem menos)
@@ -45,7 +45,7 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
       const it = slots[i], el = slotEls[i];
       el.classList.toggle('on', i === sel);
       el.classList.toggle('empty', !it);
-      el.querySelector('.ic').textContent = emojiOf(it);
+      el.querySelector('.ic').innerHTML = tagHtml(it);
       const n = countOf(it);
       el.querySelector('.n').textContent = n ? n : '';
       const f = fillOf(it);
@@ -270,11 +270,11 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
       if (ti.type === 'shaker') {
         if (totalDoses(ti.contents) >= SHAKER_MAX) return;
         addTo(ti.contents, held.id, 1); ti.shaken = 0;
-        toast(`🍸 Coqueteleira: ${listContents(ti.contents)}`, 2200);
+        toast(`Coqueteleira: ${listContents(ti.contents)}`, 2200);
       } else {
         const c = { ...(ti.contents || {}) }; addTo(c, held.id, 1);
         const r = refill(ti, c, 0);
-        toast(`🥤 ${r.name} (${ti.goles} gole${ti.goles > 1 ? 's' : ''})`, 2200);
+        toast(`${r.name} (${ti.goles} gole${ti.goles > 1 ? 's' : ''})`, 2200);
       }
       held.doses--;
       if (held.type === 'mixer' && held.doses <= 0) { toast(`Acabou o ${held.name}.`); removeSel(); }
@@ -295,7 +295,7 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
       refreshMesh(tgt.mesh, ti);
       changed();
       SND.clink(0.2);
-      toast(`🥤 ${r.name} — miserabilidade ${'🤤'.repeat(Math.max(1, Math.round(r.misery)))} (${r.misery.toFixed(1)}/5, ${miseryText(r.misery)})`, 4200);
+      toast(`${r.name} · miserabilidade ${r.misery.toFixed(1)} de 5, ${miseryText(r.misery)}`, 4200);
     }, tgt);
   }
   function glassToShaker(held, tgt) {
@@ -323,7 +323,7 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
 
   // ---------------------------------------------------------------- usar (F / clique)
   const SIP_MSG = {
-    fogo: ['Desceu rasgando 🔥', 'Opa. O chão tá se mexendo?', 'Isso é combustível de avião.', 'Sentiu o fígado pedir demissão.'],
+    fogo: ['Desceu rasgando', 'Opa. O chão tá se mexendo?', 'Isso é combustível de avião.', 'Sentiu o fígado pedir demissão.'],
     forte: ['Ihhh, essa bateu.', 'Desceu queimando!', 'Uau. Mais um?'],
     leve: ['Aaaah.', 'Saúde!', 'Gelada demais!', 'Desce fácil.'],
     corta: ['Deu uma acordada.', 'Bem melhor.'],
@@ -461,7 +461,7 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
         held.contents = {}; held.shaken = 0;
         add(cup, { quiet: true });
         SND.pour(0.6); SND.clink(0.2);
-        toast(`🥤 ${r.name} — miserabilidade ${'🤤'.repeat(Math.max(1, Math.round(r.misery)))} (${r.misery.toFixed(1)}/5, ${miseryText(r.misery)})`, 4200);
+        toast(`${r.name} · miserabilidade ${r.misery.toFixed(1)} de 5, ${miseryText(r.misery)}`, 4200);
         return true;
       }
       if (add(newCopao())) { SND.clink(0.2); toast('Pegou um copão de 700 ml. Bonito.', 1600); }
@@ -497,7 +497,7 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
   function openPicker(kind, onClose) {
     pickerClose = onClose;
     const list = kind === 'shelf' ? LIQUORS : MIXERS;
-    picker.querySelector('h2').textContent = kind === 'shelf' ? '🍾 Adega do Seu Zé' : '🧊 Geladeira';
+    picker.querySelector('h2').textContent = kind === 'shelf' ? 'Adega do Seu Zé' : 'Geladeira';
     picker.querySelector('.pk-sub').textContent = kind === 'shelf'
       ? 'Pega uma garrafa (10 doses). O Seu Zé finge que não viu.'
       : 'Misturas pra deixar o drink ainda mais miserável (6 doses cada).';
@@ -506,8 +506,11 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
     for (const it of list) {
       const b = document.createElement('button');
       b.className = 'pk-item';
-      const strength = it.teor > 0 ? '🔥'.repeat(Math.max(1, Math.round(it.teor / 1.2))) : it.teor < 0 ? 'corta o porre' : 'sem álcool';
-      b.innerHTML = `<span class="pk-ic" style="background:${it.color}">${it.emoji}</span><span class="pk-nm">${it.name}</span><small>${strength} · miséria ${'🤤'.repeat(Math.max(1, Math.round(it.mis)))}</small>`;
+      const bar = (v, max, hot) => `<span class="gm-bar">${Array.from({ length: 5 }, (_, k) => `<i class="${k < Math.round((v / max) * 5) ? 'on' : ''}${hot && k >= 4 ? ' hot' : ''}"></i>`).join('')}</span>`;
+      const meta = it.teor > 0
+        ? `<span>Teor</span>${bar(Math.min(it.teor, 5), 5, true)}<span>Miséria</span>${bar(Math.min(it.mis, 2.5), 2.5, false)}`
+        : `<em>${it.teor < 0 ? 'Corta o porre' : 'Sem álcool'}</em><span>Miséria</span>${bar(Math.min(it.mis, 2.5), 2.5, false)}`;
+      b.innerHTML = `${tagHtml(kind === 'shelf' ? { type: 'bottle', id: it.id } : { type: 'mixer', id: it.id }, 'big')}<span class="pk-nm">${it.name}</span><span class="pk-meta">${meta}</span>`;
       b.onclick = () => {
         const item = kind === 'shelf' ? newBottle(it.id) : newMixer(it.id);
         if (add(item)) { if (kind === 'shelf') { SND.bottles(); setTimeout(() => SND.cork(), 350); } else SND.play('ok', 0.4); toast(`Pegou ${it.name}.`, 1500); renderPickerFoot(); }
@@ -520,7 +523,7 @@ export function createInventory({ scene, camera, fx, bar, toast, isInside }) {
   }
   function renderPickerFoot() {
     const free = slots.filter(s => !s).length;
-    picker.querySelector('.pk-free').textContent = free ? `${free} espaço${free > 1 ? 's' : ''} livre${free > 1 ? 's' : ''} no inventário` : 'inventário cheio!';
+    picker.querySelector('.pk-free').textContent = free ? `${free} espaço${free > 1 ? 's' : ''} livre${free > 1 ? 's' : ''} no inventário` : 'Inventário cheio';
   }
   function closePicker() {
     if (picker.classList.contains('hidden')) return;

@@ -59,7 +59,7 @@ export function createCheckers({ scene, camera, dom, rig, pos, topY, opponent, o
     if (w) {
       over = true;
       const win = w === 'w';
-      const title = w === 'empate' ? 'Empate!' : win ? 'Você ganhou nas damas! 🏁' : `${NAME} ganhou…`;
+      const title = w === 'empate' ? 'Empate!' : win ? 'Você ganhou nas damas!' : `${NAME} ganhou…`;
       if (win && wallet) wallet.add(30, 'vitória nas damas');
       hud.msg(title);
       SND.play(win ? 'ok' : 'err');

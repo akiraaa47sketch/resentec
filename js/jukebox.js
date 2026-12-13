@@ -40,7 +40,8 @@ export function createJukebox({ jukebox, toast, getListener }) {
     mode = m;
     jukebox.playing = !!m;
     jukebox.label = m ? 'E — jukebox (trocar música)' : 'E — jukebox (colocar música)';
-    now.textContent = m === 'sc' ? `♪ ${title || 'SoundCloud'}` : m === 'casa' ? '♪ Bossa do Resentec (música da casa)' : 'Parada';
+    now.textContent = m === 'sc' ? (title || 'SoundCloud') : m === 'casa' ? 'Bossa do Resentec (música da casa)' : 'Parada';
+    now.classList.toggle('on', !!m);
   }
 
   function stopAll() {
@@ -73,14 +74,14 @@ export function createJukebox({ jukebox, toast, getListener }) {
     widget.bind(E.ERROR, () => { toast('O SoundCloud não abriu esse link. Usa o link completo da música ou playlist.'); stopAll(); });
     title = '';
     setPlaying('sc');
-    toast('🎵 Jukebox: tocando do SoundCloud');
+    toast('Jukebox tocando do SoundCloud');
   }
 
   function playCasa() {
     stopAll();
     SND.toggleJukebox();
     setPlaying('casa');
-    toast('🎵 Jukebox: Bossa do Resentec');
+    toast('Jukebox tocando a Bossa do Resentec');
   }
 
   panel.querySelector('[data-jk="sc"]').onclick = playSc;

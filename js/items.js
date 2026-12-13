@@ -67,6 +67,34 @@ export function fromMenu(it, cat) {
   return { uid: nid(), type: 'glass', shape, name: it.name, emoji: it.id === 'cafe' ? '☕' : MENU_EMOJI[cat] || '🥤', goles, max: goles, alc: (it.teor || 0) / goles, color: MENU_COLORS[it.id] || '#e8a317', foam: cat === 'CERVEJAS' && it.id !== 'preta' };
 }
 
+// ---------------------------------------------------------------- rótulo (o "ícone" de cada item no HUD)
+function inkFor(hex) {
+  const n = parseInt(String(hex).replace('#', '').slice(0, 6), 16);
+  if (!Number.isFinite(n)) return '#1a0f08';
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#1a0f08' : '#fbf5ea';
+}
+const shortName = (s) => String(s || '').split(/[\s(]/)[0];
+/** { text, bg, fg, kind } — usa o rótulo de verdade da garrafa quando ela tem um */
+export function labelOf(it) {
+  if (!it) return null;
+  if (it.type === 'bottle') { const L = ING.get(it.id); return { text: L.label || L.short, bg: L.labelBg, fg: L.labelFg, kind: 'bottle' }; }
+  if (it.type === 'mixer') { const M = ING.get(it.id); return { text: shortName(M.name), bg: M.box, fg: inkFor(M.box), kind: 'box' }; }
+  if (it.type === 'shaker') return { text: 'Shaker', bg: '#c9ccd1', fg: '#1a0f08', kind: 'box' };
+  if (it.type === 'smoke') return { text: it.kind === 'charuto' ? 'Charuto' : it.kind === 'palheiro' ? 'Palheiro' : 'Cigarro', bg: it.kind === 'palheiro' ? '#d9c38a' : it.kind === 'charuto' ? '#6b3a1a' : '#f4ecdb', fg: it.kind === 'charuto' ? '#f4e3c0' : '#7a1a10', kind: 'box' };
+  if (it.type === 'glass') {
+    const bg = it.goles ? it.color || '#e8a317' : '#3a2c24';
+    return { text: it.goles ? shortName(it.name) : 'Vazio', bg, fg: it.goles ? inkFor(bg) : '#cdb8a0', kind: 'glass' };
+  }
+  return { text: it.name, bg: '#f4ecdb', fg: '#1a0f08', kind: 'box' };
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export function tagHtml(it, extra = '') {
+  const l = labelOf(it);
+  if (!l) return '';
+  return `<span class="tag ${l.kind === 'glass' ? 'glass' : ''} ${extra}" style="--tag-bg:${l.bg};--tag-fg:${l.fg}">${esc(l.text)}</span>`;
+}
+
 // ---------------------------------------------------------------- textos pro HUD
 export function emojiOf(it) {
   if (!it) return '';
@@ -93,11 +121,11 @@ export function describe(it) {
   if (it.type === 'shaker') {
     const n = totalDoses(it.contents);
     if (!n) return 'Coqueteleira vazia';
-    return `Coqueteleira: ${listContents(it.contents)}${it.shaken >= 1 ? ' · batida ✔' : it.shaken > 0 ? ` · batendo ${Math.round(it.shaken * 100)}%` : ' · segura F pra bater'}`;
+    return `Coqueteleira: ${listContents(it.contents)}${it.shaken >= 1 ? ' · batida' : it.shaken > 0 ? ` · batendo ${Math.round(it.shaken * 100)}%` : ' · segura F pra bater'}`;
   }
   if (it.type === 'glass') {
     if (!it.goles) return it.shape === 'copao' ? 'Copão vazio' : `${it.name} (vazio)`;
-    return `${it.name} — ${it.goles} gole${it.goles > 1 ? 's' : ''}${it.misery !== undefined ? ' · ' + '🤤'.repeat(Math.max(1, Math.round(it.misery))) : ''}`;
+    return `${it.name} — ${it.goles} gole${it.goles > 1 ? 's' : ''}${it.misery !== undefined ? ` · miséria ${it.misery.toFixed(1)}` : ''}`;
   }
   return it.name;
 }

@@ -19,9 +19,9 @@
   <!-- dinheiro + estado (porre / cigarros) -->
   <div id="hud-top" class="hidden">
     <div id="money">R$ 0</div>
-    <button id="hud-custom" class="hud-btn" title="Personalizar personagem (C)">👤</button>
-    <button id="hud-cam" class="hud-btn" title="Câmera 1ª/3ª pessoa (V)">🎥</button>
-    <button id="hud-gfx" class="hud-btn" title="Gráficos (G)">⚙️</button>
+    <button id="hud-custom" class="hud-btn" title="Personalizar personagem (C)" aria-label="Personagem"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>
+    <button id="hud-cam" class="hud-btn" title="Câmera 1ª/3ª pessoa (V)" aria-label="Câmera"><svg class="ico" viewBox="0 0 24 24"><path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg></button>
+    <button id="hud-gfx" class="hud-btn" title="Gráficos (G)" aria-label="Gráficos"><svg class="ico" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/></svg></button>
     <div id="status"></div>
   </div>
 
@@ -29,7 +29,7 @@
   <div id="intro" class="overlay">
     <div class="intro-card">
       <div class="neon-title">RESENTEC</div>
-      <div class="intro-sub">bar · sinuca · truco · xadrez · damas · dominó · air hockey</div>
+      <div class="intro-sub">Bar, sinuca, truco, xadrez, damas, dominó e air hockey</div>
       <p class="intro-text">
         Entra, puxa uma cadeira. Tem <b>sinuca</b> com o Billy, a turma do <b>truco</b>
         esperando um quarto, xadrez com o Seu Abílio, damas com a Dona Cida, dominó com o
@@ -64,13 +64,13 @@
   <div id="custom" class="hidden">
     <div class="cz-panel">
       <div class="cz-head">
-        <div class="cz-logo">SEU <b>PERSONAGEM</b></div>
+        <div class="cz-logo">Seu personagem</div>
         <input id="cz-name" maxlength="14" placeholder="seu nome" autocomplete="off" spellcheck="false">
       </div>
       <div class="cz-tabs" id="cz-tabs"></div>
       <div class="cz-body" id="cz-body"></div>
       <div class="cz-foot">
-        <button id="cz-rand" class="btn ghost small">🎲 Aleatório</button>
+        <button id="cz-rand" class="btn ghost small"><svg class="ico" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>Aleatório</button>
         <span class="cz-hint">arraste pra girar · roda do mouse aproxima</span>
         <button id="cz-done" class="btn">Pronto</button>
       </div>
@@ -101,7 +101,7 @@
       <div id="pool-msg">Sua vez</div>
       <div class="pool-player right" id="pool-p1"><span class="nm">Billy</span><span class="grp"></span><div class="balls"></div></div>
     </div>
-    <div id="power-wrap"><div id="power-bar"></div><span>FORÇA</span><b id="power-val"></b></div>
+    <div id="power-wrap"><div id="power-bar"></div><span>Força</span><b id="power-val"></b></div>
     <div id="pool-spin" title="Clique na bola pra escolher onde o taco bate (duplo clique centraliza)">
       <div class="ball"><div class="dot"></div></div>
       <div class="lbl">centro</div>
@@ -122,7 +122,7 @@
       <div class="row">
         <button class="btn" data-pool="bot" data-skill="0.35">Fácil</button>
         <button class="btn" data-pool="bot" data-skill="0.65">Médio</button>
-        <button class="btn call" data-pool="bot" data-skill="0.92">Difícil</button>
+        <button class="btn" data-pool="bot" data-skill="0.92">Difícil</button>
       </div>
       <h3>Sozinho</h3>
       <div class="row">
@@ -156,7 +156,7 @@
     </div>
     <div id="tr-peek" class="hidden"><div class="peek-title">Mão de 11 — cartas do parceiro</div><div class="peek-cards"></div><div class="peek-timer"></div></div>
     <div id="tr-ferro" class="hidden">
-      <div class="peek-title">MÃO DE FERRO (11 x 11)</div>
+      <div class="peek-title">Mão de ferro (11 x 11)</div>
       <p>Joga todo mundo às cegas ou normal?</p>
       <div class="row"><button class="btn" data-ferro="cegas">Às cegas</button><button class="btn ghost" data-ferro="normal">Normal</button></div>
       <div class="peek-timer"></div>
@@ -203,19 +203,18 @@
     </div>
   </div>
 
-  <!-- Cardápio do Seu Zé (estilo GTA VI) -->
+  <!-- Cardápio do Seu Zé: lousa de giz e comanda -->
   <div id="bar-menu" class="hidden">
-    <div class="gm-sun"></div>
     <div class="gm-box">
-      <div class="gm-head">
-        <div class="gm-logo">Bar do <b>Seu Zé</b></div>
-        <div class="gm-money">R$ 0</div>
-      </div>
-      <div class="gm-tabs"></div>
-      <div class="gm-body">
+      <div class="gm-board">
+        <div class="gm-head">
+          <div class="gm-logo">Bar do <b>Seu Zé</b></div>
+          <div class="gm-money">R$ 0</div>
+        </div>
+        <div class="gm-tabs"></div>
         <div class="gm-list"></div>
-        <div class="gm-detail"></div>
       </div>
+      <div class="gm-detail"></div>
       <div class="gm-foot">
         <span><kbd>W</kbd><kbd>S</kbd> escolher</span>
         <span><kbd>A</kbd><kbd>D</kbd> categoria</span>
@@ -229,12 +228,12 @@
   <!-- TV -->
   <div id="tv-panel" class="overlay hidden">
     <div class="panel">
-      <h2>📺 Resentec TV</h2>
+      <h2>Resentec TV</h2>
       <p class="tv-status"></p>
       <p class="small-note">Escolha uma janela, aba ou a tela inteira do seu computador pra passar na TV do bar.</p>
       <div class="row">
         <button class="btn" data-tv="start">Transmitir minha tela</button>
-        <button class="btn call" data-tv="stop">Parar transmissão</button>
+        <button class="btn ghost" data-tv="stop">Parar transmissão</button>
         <button class="btn ghost" data-tv="sofa">Assistir no sofá</button>
       </div>
       <button class="btn small ghost" data-tv="close">Fechar</button>
@@ -244,7 +243,7 @@
   <!-- Jukebox -->
   <div id="juke-panel" class="overlay hidden">
     <div class="panel juke">
-      <h2>🎵 Jukebox</h2>
+      <h2>Jukebox</h2>
       <div class="jk-now">Parada</div>
       <input type="url" placeholder="Cole o link do SoundCloud (música ou playlist)" spellcheck="false" />
       <div class="row">
@@ -261,7 +260,7 @@
   <!-- Gráficos -->
   <div id="gfx-panel" class="overlay hidden">
     <div class="panel gfx">
-      <h2>⚙️ Gráficos</h2>
+      <h2>Gráficos</h2>
       <div class="gfx-body"></div>
       <div class="row gfx-foot">
         <button class="btn small ghost" data-gfx="reset">Restaurar padrão</button>

@@ -86,7 +86,7 @@ export function createChess({ scene, camera, dom, rig, pos, topY, opponent, onEx
     if (st) {
       over = true;
       let title, text, win = false;
-      if (st === 'mate') { win = s.turn === 'b'; title = win ? 'Xeque-mate! Você ganhou ♛' : 'Xeque-mate… o Seu Abílio ganhou'; }
+      if (st === 'mate') { win = s.turn === 'b'; title = win ? 'Xeque-mate! Você ganhou' : 'Xeque-mate… o Seu Abílio ganhou'; }
       else { title = 'Empate'; }
       text = st === 'mate' ? (win ? `${NAME}: "Muito bem, rapaz. Muito bem."` : `${NAME}: "Volte quando quiser revanche."`) :
         st === 'afogado' ? 'Rei afogado.' : st === 'empate50' ? 'Regra dos 50 lances.' : 'Material insuficiente.';
