@@ -68,7 +68,7 @@ O jogo tem um contorno escuro estilo desenho animado em volta das coisas. A tecl
 desliga (fica salvo).
 
 ### O balcão do Seu Zé
-Interagir no balcão abre um cardápio no estilo GTA VI. Ele tem cervejas, drinks, doses,
+Interagir no balcão abre o cardápio do Seu Zé, uma lousa de giz com os preços e uma comanda de papel com o detalhe. Ele tem cervejas, drinks, doses,
 bebidas sem álcool e uma tabacaria. O que você compra **vai pro inventário**, não desce na hora:
 seleciona o copo e bebe **aos golinhos** (cerveja tem uns 5 goles, drink 4, dose 1, litrão 10).
 Cada bebida tem um **teor**:
@@ -198,7 +198,7 @@ js/kitchen.js           a cozinha (adega, geladeira, pia, bancada, porta vaivém
 js/items.js             bebidas, misturas, modelos dos itens e a química do drink miserável
 js/inventory.js         inventário: barra, item na mão, beber/despejar/bater/servir, largar e pegar
 js/graphics.js          menu de gráficos (sombras, resolução, TV, iluminação, reflexos...)
-js/barmenu.js           cardápio estilo GTA VI
+js/barmenu.js           cardápio do Seu Zé (lousa de giz e comanda)
 js/fx.js                porre (absorção, câmera, visão dupla, apagão) e cigarro aceso na mão
 js/tv.js                TV com transmissão de tela (getDisplayMedia)
 js/jukebox.js           jukebox com SoundCloud

@@ -309,7 +309,7 @@ export function createTruco({ scene, camera, dom, rig, bar, onExit, toast, walle
     SND.play(youWin ? 'ok' : 'err');
     await sleep(1800);
     const panel = $('end-panel');
-    $('end-title').textContent = youWin ? (mode === '2v2' ? 'Vocês ganharam! 🏆' : 'Você ganhou! 🏆') : (mode === '2v2' ? 'Vocês perderam.' : 'Você perdeu.');
+    $('end-title').textContent = youWin ? (mode === '2v2' ? 'Vocês ganharam!' : 'Você ganhou!') : (mode === '2v2' ? 'Vocês perderam.' : 'Você perdeu.');
     $('end-text').textContent = `Placar final: ${room.score[0]} x ${room.score[1]}`;
     panel.classList.remove('hidden');
     $('end-again').onclick = () => { panel.classList.add('hidden'); start(lastSetup.kind, lastSetup.persona); };

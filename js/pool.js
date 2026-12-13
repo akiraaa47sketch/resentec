@@ -431,7 +431,7 @@ export function createPool({ scene, camera, dom, rig, origin, onExit, toast, wal
 
   function showEnd(youWin) {
     const panel = document.getElementById('end-panel');
-    document.getElementById('end-title').textContent = youWin ? 'Você ganhou do Billy! 🎱' : 'O Billy levou essa.';
+    document.getElementById('end-title').textContent = youWin ? 'Você ganhou do Billy!' : 'O Billy levou essa.';
     document.getElementById('end-text').textContent = youWin ? '"Tá bom, tá bom… revanche?" — Billy' : '"Mesa é minha, parceiro. Bora outra?" — Billy';
     panel.classList.remove('hidden');
     document.getElementById('end-again').onclick = () => { panel.classList.add('hidden'); newGame(mode); };

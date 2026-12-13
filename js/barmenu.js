@@ -1,4 +1,4 @@
-// Cardápio do Seu Zé, com cara de menu de GTA VI (pôr do sol, neon, letras gordas).
+// Cardápio do Seu Zé: lousa de giz com os preços e uma comanda de papel com o detalhe.
 import * as SND from './audio.js';
 
 // teor: quanto "sobe" (0 = nada, 10 = apaga). Café baixa.
@@ -61,7 +61,7 @@ export function createBarMenu({ wallet, onBuy, onClose, canBuy = () => true, onF
     CATALOG.forEach((c, i) => {
       const t = document.createElement('div');
       t.className = 'gm-tab' + (i === cat ? ' on' : '');
-      t.textContent = c.cat;
+      t.textContent = c.cat.charAt(0) + c.cat.slice(1).toLowerCase();
       t.onclick = () => { cat = i; idx = 0; SND.play('click', 0.4); render(); };
       tabsEl.appendChild(t);
     });
@@ -70,7 +70,7 @@ export function createBarMenu({ wallet, onBuy, onClose, canBuy = () => true, onF
     items.forEach((it, i) => {
       const row = document.createElement('div');
       row.className = 'gm-row' + (i === idx ? ' on' : '') + (wallet.money < it.price ? ' poor' : '');
-      row.innerHTML = `<span>${it.name}</span><b>R$ ${it.price}</b>`;
+      row.innerHTML = `<span>${it.name}</span><b>${it.price}</b>`;
       row.onmouseenter = () => { if (idx !== i) { idx = i; render(); } };
       row.onclick = () => { idx = i; buy(); };
       listEl.appendChild(row);
@@ -78,14 +78,15 @@ export function createBarMenu({ wallet, onBuy, onClose, canBuy = () => true, onF
     const it = items[idx];
     const teor = it.teor === undefined ? null : it.teor;
     const segs = teor === null ? '' : Array.from({ length: 10 }, (_, k) => `<i class="${k < Math.round(Math.max(0, teor)) ? 'on' : ''}${k >= 7 ? ' hot' : ''}"></i>`).join('');
+    const poor = wallet.money < it.price;
     det.innerHTML = `
       <div class="gm-dname">${it.name}</div>
       <div class="gm-ddesc">${it.desc}</div>
-      ${teor !== null ? `<div class="gm-stat"><span>TEOR</span><div class="gm-bar">${segs}</div></div>
-      <div class="gm-warn">${teor >= 7 ? '⚠ VAI FICAR CHAPADÃO' : teor >= 4 ? 'BATE FORTE' : teor > 0 ? 'DE BOA' : teor < 0 ? 'CORTA O PORRE' : 'ZERO ÁLCOOL'}</div>` :
-        `<div class="gm-stat"><span>QTD</span><b>${it.cigs} un.</b></div><div class="gm-warn">vai pro inventário · F pra acender</div>`}
-      <div class="gm-price">R$ ${it.price}</div>`;
-    moneyEl.textContent = `R$ ${wallet.money}`;
+      ${teor !== null ? `<div class="gm-stat"><span>Teor</span><div class="gm-bar">${segs}</div></div>
+      <div class="gm-warn${teor >= 7 ? ' hot' : ''}">${teor >= 7 ? 'Vai ficar chapadão' : teor >= 4 ? 'Bate forte' : teor > 0 ? 'De boa' : teor < 0 ? 'Corta o porre' : 'Zero álcool'}</div>` :
+        `<div class="gm-stat"><span>Quantidade</span><b>${it.cigs} ${it.cigs > 1 ? 'unidades' : 'unidade'}</b></div><div class="gm-warn">Vai pro inventário, F acende</div>`}
+      <div class="gm-price"><span>${poor ? `Faltam R$ ${it.price - wallet.money}` : 'Enter compra'}</span><b>R$ ${it.price}</b></div>`;
+    moneyEl.textContent = `você tem R$ ${wallet.money}`;
     const on = listEl.children[idx];
     if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
   }
